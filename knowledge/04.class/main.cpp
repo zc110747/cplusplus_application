@@ -51,7 +51,7 @@ namespace PACKAGE
         }
 
     public:
-        /// @brief 显示构造函数，用于防止隐式转换
+        /// @brief 显式构造函数，用于防止隐式转换
         explicit Circle(double r) : radius_(r) {}
 
         /// @brief 默认构造函数

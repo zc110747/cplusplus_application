@@ -1,6 +1,6 @@
-# cpluspuls 2020~新特性
+# C++ 2020~新特性
 
-本节中主要包含C++20~之后引入的新特性，按照功能划分为四大类，分别是概念和约束、范围和视图、module导入和协程应用；除上述特性外，还包含增加的特殊的功能模块，如std::formtat、std::span等，都将在本节进行介绍，具体如下所示。
+本节中主要包含C++20~之后引入的新特性，按照功能划分为四大类，分别是概念和约束、范围和视图、module导入和协程应用；除上述特性外，还包含增加的特殊的功能模块，如std::format、std::span等，都将在本节进行介绍，具体如下所示。
 
 - [compare](#compare)
 - [concepts](#concepts)
@@ -12,12 +12,13 @@
 - [generator](#generator)
 - [print](#print)
 - [ranges](#ranges)
+- [stacktrace](#stacktrace)
 
 ## compare
 
 compare是C++20引入用于比较两个对象的大小关系的头文件库，它提供了`三向比较符<=>`来比较两个对象的大小关系，避免了传统的比较运算符（如 <、>、<=、>=）可能带来的未定义行为。
 
-对于`三向比较符<=>`，支持三种不同的返回结果，负数表示小于、0表示等于、整数表示大于。
+对于`三向比较符<=>`，比较结果为负数表示小于、0表示等价、正数表示大于。
 
 对于其返回类型包括std::strong_ordering、std::weak_ordering和std::partial_ordering三种排序方式。
 
@@ -29,7 +30,7 @@ compare是C++20引入用于比较两个对象的大小关系的头文件库，�
 
 concepts，又称概念，是C++20引入的重要特性，用于描述模板类型是否符合某些条件的特性。
 
-关于概念的具体实现，又涉及两个关键字concept和requires。其中concept类似using，用于定义一个概念类型，可通过bool类型或者requires表达式来指定类型是否符合要求。复杂的概念，往往是requires和bool类型，一条或者多条的组合。
+关于概念的具体实现，又涉及两个关键字concept和requires。其中concept用于给一条约束命名（便于复用），约束条件可以由bool常量表达式或者requires表达式给出。复杂的概念往往是requires表达式与bool条件的组合。
 
 ### requires
 
@@ -72,8 +73,8 @@ requires requires(T t) {
 
 1. 如果是bool型表达式，必须是初等表达式或者带括号的任意表达式
 2. 使用||或&&连接多个表达式，分别表示或、与的关系
-3. 对于单个类或者函数时，必须满足所有的要求，不然会按照顺序进行检查，直到找到第一个不符合要求的表达式，然后编译错误
-4. 用于约束重载函数或类的构造函数时，约束作为对模板的特化，会拥有更优先的匹配度，优先执行
+3. 用&&连接多个要求时必须全部满足；约束按顺序求值，遇到第一个不满足的条件即短路，表现为该候选被从重载候选中排除
+4. 多个候选都可行时，约束更强（更特化）的候选优先被选择
 
 具体示例如下所示。
 
@@ -95,7 +96,7 @@ constexpr bool is_odd(int t) {
     return t >= 0 && t % 2 == 1;
 }
 
-// 非初始表达式需要加括号
+// 非初等表达式需要加括号
 template <int N>
 requires (is_odd(N))
 void print_n()
@@ -112,7 +113,7 @@ void print_uint(T t)
     std::cout << "print_uint: " << t << std::endl;
 }
 
-// 支持通过reguires定义组合约束，并通过requires来进行管理函数和类
+// 支持通过requires定义组合约束，并通过requires来约束函数和类
 template <typename T>
 requires requires(T a, typename T::value_type v) {
     { a.push_back(v) } -> std::convertible_to<void>;
@@ -164,9 +165,9 @@ int main(int argc, char const *argv[])
 
 ### concept
 
-concept是一种用于描述类型要求的语法，可以将requires表达式命名为概念，在具有相同功能的基础上，实现了对于requires表达式的复用。
+concept用于给约束命名，从而复用requires表达式。
 
-concept定义的变量也可以是bool类型或者requires表达式，具体格式如下所示。
+concept之后的约束表达式可以是bool常量表达式或者requires表达式，具体格式如下所示。
 
 ```cpp
 // 通过concept定义一个概念
@@ -446,8 +447,9 @@ format参考网址： <https://en.cppreference.com/w/cpp/header/format.html>
 | formatted_size | 获取格式化字符串的长度 |
 | runtime_format | 运行时格式化字符串(C++26) |
 | vformat | 格式化字符串并返回一个std::string对象 |
-| vformat_to | 运行时格式化字符串并写入到指定的输出迭代器，最多写入n个字符 |
-| visit_format_args | 访问格式化字符串中的参数(C++26 deprecated) |
+| vformat_to | 使用类型擦除的参数列表格式化并写入到指定的输出迭代器 |
+| vformat_to_n | 同上，但最多写入 n 个字符 |
+| visit_format_args | 访问类型擦除的格式化参数（C++20 引入，C++26 弃用） |
 | make_format_args/make_wformat_args | 创建一个std::format_args对象 |
 
 其中format_to_n返回一个std::format_to_n_result对象，包含了写入的字符数和指向输出迭代器的指针。
@@ -481,7 +483,7 @@ int main(int argc, char const *argv[])
     std::cout << buffer << std::endl;
 
     // 获取格式化字符串的长度
-    std::cout << "formated_size: " << std::formatted_size(std::locale("en_US.UTF-8"), "formated_size: {}", "test") << std::endl;
+    std::cout << "formatted_size: " << std::formatted_size("formatted_size: {}", "test") << std::endl;
 
     // // 运行时格式化字符串
     // std::string s2 = std::runtime_format("{} {}", 1, 2);
@@ -586,13 +588,13 @@ int main(void)
     std::println("HEX:     {:X}", value);
     std::println("Prefixed hex: {:#x}", value);
 
-    double value = 3.1415926535;
+    double pi = 3.1415926535;
 
-    std::println("Default: {}", value);
-    std::println("Fixed:   {:.2f}", value);
-    std::println("Precise: {:.6f}", value);
-    std::println("Exp:     {:.3e}", value);
-    std::println("General: {:.4g}", value);
+    std::println("Default: {}", pi);
+    std::println("Fixed:   {:.2f}", pi);
+    std::println("Precise: {:.6f}", pi);
+    std::println("Exp:     {:.3e}", pi);
+    std::println("General: {:.4g}", pi);
 
     std::string name = "RobotForge";
 
@@ -612,7 +614,7 @@ int main(void)
 
 默认情况下，{} 按顺序消费参数；也可以使用显式参数索引。
 
-注意: **顺序消费参数和显示参数索引不可以混用**。
+注意: **顺序消费参数和显式参数索引不可以混用**。
 
 ```cpp
 #include <print>
@@ -668,7 +670,7 @@ int main(void)
 
 ## ranges
 
-`<ranges>`是C++20`引入的重要标准库组件，它将范围、迭代器、视图、约束算法和惰性求值结合起来，让序列处理更加直观、可组合。
+`<ranges>`是C++20引入的重要标准库组件，它将范围、迭代器、视图、约束算法和惰性求值结合起来，让序列处理更加直观、可组合。
 
 ranges各版本能力说明。
 
@@ -695,6 +697,7 @@ Ranges包含功能说明如下所示。
 具体示例如下。
 
 ```cpp
+#include <algorithm>
 #include <iostream>
 #include <ranges>
 #include <vector>
@@ -731,7 +734,7 @@ int main()
 | empty | 判断范围是否为空 | 适用于满足相应约束的范围 |
 | data | 获取连续存储数据的指针 | 只有连续范围才适用 |
 | cdata | 获取常量数据指针 | 适用于连续范围 |
-| reserve_hint | 提供预计大小提示 | 不是C++20的通用范围访问接口 |
+| reserve_hint | 提供预计大小提示 | C++26 引入的视图适配器，不是范围访问定制点 |
 
 这里需要特别区分：std::ranges::begin 等是 C++20 的范围访问定制点，而cbegin、crbegin等通常是容器成员函数或其他相应接口，不能认为它们都是 std::ranges 下同名的 C++20 函数。
 

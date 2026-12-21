@@ -6,7 +6,7 @@
 ## modern_book
 
 《现代 C++ 语言核心特性解析》的逐章实践，共 42 章，每章一对
-`Chapter-NN/xxx.cpp` + `xxx.hpp`（少数章节只有 `.cpp`），由 `main.cpp` 依次调度。
+`Chapter-NN/xxx.cpp` + `xxx.hpp`，由 `main.cpp` 依次调度。
 
 | 章 | 主题 | 章 | 主题 |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@
 ### 构建
 
 ```bash
-# 方式一：Make（与 knowledge/ 一致，产物 learning_notes/executables/ModernCpp）
+# 方式一：Make（与 knowledge/ 一致，产物 ../../executables/modern_book）
 cd learning_notes/modern_book
 make
 
@@ -44,8 +44,8 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ```
 
-> 两种方式的产物路径不同：`Makefile` 输出到 `../executables/ModernCpp`，
-> `CMakeLists.txt` 输出到本目录（见 `Problem.md` 的 B-08）。
+> 两种方式的产物路径与名称不同：`Makefile` 输出到 `../../executables/modern_book`，
+> `CMakeLists.txt` 输出到本目录下的 `target`。
 
 ### 说明
 

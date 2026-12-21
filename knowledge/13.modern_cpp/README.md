@@ -37,7 +37,7 @@ struct __attribute__((aligned(16))) MyClass {
 // MSVC支持的属性语法
 __declspec(attribute_list)
 
-// 指定8字节对齐
+// 指定16字节对齐
 __declspec(align(16)) int arr[10];
 ```
 
@@ -45,13 +45,13 @@ C++11 引入了属性语法，用于扩展语言的功能。属性语法的格�
 
 1. [[noreturn]]: 表示函数不会返回，通常用于标记函数不会正常返回
 2. [[carries_dependency]]: 用于在多线程编程中优化内存访问顺序
-3. [[deprecated]]: 显示的表示一个函数或变量已弃用，通常用于标记未来会被移除的功能
-4. [[fallthrough]]: 表示在switch语句中，当一个case语句执行完后，会继续执行下一个case语句，而不是跳出switch语句
-5. [[nodiscard]]: 表示函数的返回值可能会被忽略
-6. [[maybe_unused]]: 表示变量可能会被忽略
-7. [[likely]]: 表示某个条件很可能为真
-8. [[unlikely]]: 表示某个条件很可能为假
-9. [[no_unique_address]]: 表示变量的地址可能会被重复使用
+3. [[deprecated]]: 显式地表示一个函数或变量已弃用，通常用于标记未来会被移除的功能
+4. [[fallthrough]]: 显式说明当前 case 有意贯穿（fall through）到下一个 case，避免编译器的隐式贯穿告警
+5. [[nodiscard]]: 表示函数返回值不应被忽略，忽略时编译器给出告警
+6. [[maybe_unused]]: 表示变量、参数或函数可能未被使用，抑制相应的未使用告警
+7. [[likely]]: 表示某个分支很可能被执行
+8. [[unlikely]]: 表示某个分支不太可能被执行
+9. [[no_unique_address]]: 允许空对象成员与其他成员共享地址，从而不额外占用空间
 
 ## auto
 
@@ -59,7 +59,7 @@ auto关键字用于自动类型推导，它可以根据变量的初始化表达�
 
 auto的推导具有如下特点。
 
-- 当一个auto关键字声明多个变量时，编译器遵循从左到右的顺序推导，以最左边的表达式推导auto具体类型；另外推导类型需要相同，否则会导致编译错误。
+- 同一条声明中用auto声明多个变量时，每个变量的初始化表达式都必须推导出相同类型，否则会导致编译错误。
 - 使用条件表达式初始化auto声明的变量时，编译器总是使用类型更宽的类型推导，如能够同时推导double或者int，那么就会推导为double类型。
 
 对于auto来说也有些限制，主要如下所示。
@@ -121,7 +121,7 @@ auto get_limit(int val) {
     }
 }
 
-// C++14支持, 非类型模板参数支持使用auto作为占位符
+// C++17支持, 非类型模板参数支持使用auto作为占位符
 template <auto N>
 class Limit {
 public:
@@ -217,7 +217,7 @@ decltype关键字用于获取表达式的类型，而不是变量的类型。它
 
 对于decltype(e)来获取类型时，编译器将依序判断以下规则，这里假设e的类型为T。
 
-1. 如果e时一个没有带括号的标记符表达式或者类成员访问表达式，那么decltype就是e所命名的实体的类型，另外，如果e是一个被重载的函数，则会导致编译时错误。
+1. 如果e是一个没有带括号的标记符表达式或者类成员访问表达式，那么decltype就是e所命名的实体的类型，另外，如果e是一个被重载的函数，则会导致编译时错误。
 2. 如果e是一个类型为T的将亡值(xvalue), 那么类型为T&&。
 3. 如果e是一个类型为T的左值，类型为T&。
 4. 如果e是函数、仿函数调用，类型为调用后返回值类型。
@@ -304,17 +304,17 @@ int main(int argc, const char *argv[])
 
     const Base a12;
     decltype(a12) a13 = a12;              // const Base
-    decltype(a12.val) a14 = a12.val;      // double
-    decltype((a12.val)) a15 = a12.val;    // const double& 
+    decltype(a12.val) a14 = a12.val;      // int（成员声明类型，不带父对象cv）
+    decltype((a12.val)) a15 = a12.val;    // const int&（带括号为左值表达式，保留const）
+    // a15 = 1;                           // 编译错误：a15为const int&，不可赋值
 
-    a15 = 1;
     std::cout << "a12: " << std::is_const<decltype(a12)>::value << std::endl;
     std::cout << "a13: " << std::is_const<decltype(a13)>::value << std::endl;
-    std::cout << "a14: " << std::is_const<decltype(a14)>::value << std::endl;;
+    std::cout << "a14: " << std::is_const<decltype(a14)>::value << std::endl;
 
     const Base* a16 = &a12;
-    decltype(a16->val) a17 = a16->val;      // double
-    decltype((a16->val)) a18 = a16->val;    // const double&
+    decltype(a16->val) a17 = a16->val;      // int
+    decltype((a16->val)) a18 = a16->val;    // const int&
 
     // decltype(nullptr)类型
     using type_nullptr = decltype(nullptr);
@@ -334,14 +334,14 @@ constexpr是C++11 引入的一个关键字，用于声明常量表达式。常�
 
 constexpr和const的区别如下。
 
-- const可以用于声明运行时和编译时的常量，而constexpr 只能用于声明编译时的常量。
-- const变量的值可以在运行时改变，而constexpr变量的值必须在编译时确定。
-- constexpr函数必须满足一定的条件才能被编译器识别为常量表达式函数，而const函数没有这样的限制。
+- const可以用于声明运行时和编译时的常量，其初始值可以到运行时才确定；而constexpr只能用于声明编译期常量，值必须在编译时确定。
+- 两者定义的对象在初始化后都不可修改。
+- constexpr函数必须满足一定的条件才能被编译器识别为常量表达式函数，而const修饰的变量/成员函数没有这样的限制。
 
-在C+14版本，放开了对constexpr函数的限制，具体如下所示。
+在C++14版本，放开了对constexpr函数的限制，具体如下所示。
 
 1. 函数体允许声明变量，除了没有初始化、static和thread_local变量。
-2．函数允许出现if和switch语句，不能使用go语句。
+2. 函数允许出现if和switch语句，不能使用goto语句。
 3．函数允许所有的循环语句，包括for、while、do-while。
 4．函数可以修改生命周期和常量表达式相同的对象。
 5．函数的返回值可以声明为void。
@@ -541,7 +541,7 @@ int main(int argc, char const *argv[])
     std::cout << "a1 == b1: " << is_same_value(a1, b1) << std::endl;
 
     std::cout << "any2int(\"123\"): " << any2int("123") << std::endl;
-    std::cout << "any2int(\"123.456\"): " << any2int(2) << std::endl;
+    std::cout << "any2int(2): " << any2int(2) << std::endl;
 
     std::cout << "ut_func(): " << ut_func() << std::endl;
     return 0;
@@ -554,9 +554,9 @@ consteval是C++20引入的关键字，用于声明一个函数只能在编译时
 
 立即函数的主要特点如下。
 
-1. 立即函数只能在编译时调用，不能在运行时调用。
-2. 立即函数的参数必须是编译时能确定结果的常量表达式。
-3. 立即函数的返回值必须是一个常量表达式。
+1. 立即函数只能在常量求值上下文中调用，不能在运行时求值过程中调用。
+2. 对立即函数的调用实参必须是编译时能确定结果的常量表达式。
+3. 立即函数调用的结果本身是常量表达式，可直接用于常量初始化等场景。
 
 立即函数不会退化成普通函数，运行时调用时会触发编译错误，lambda函数也支持定义为consteval。
 
@@ -815,7 +815,7 @@ public:
         } else if constexpr (Idx == 1) {
             return y_;
         } else {
-            static_assert(Idx < 2, "Idx Must Small Than 2");
+            static_assert(Idx < 2, "Idx Must Be Less Than 2");
             return 0;
         }
     }
@@ -952,11 +952,11 @@ public:
         std::copy(list.begin(), list.end(), arr);
     }
 
-    int* begin() {
+    T* begin() {
         return &arr[0];
     }
 
-    int* end() {
+    T* end() {
         return &arr[N];
     }
 
@@ -1009,7 +1009,7 @@ int main(int argc, char const *argv[])
 
 - capture list: 捕获列表，用于捕获外部局部变量。
   - [] 无捕获的lambda表达式。
-  - [=] 值捕获，lambda表达式通过值捕获所有外部变量，在类方法环境中包含this指针(C++20废弃，需要单独捕获， [=, this]。
+  - [=] 值捕获，lambda表达式通过值捕获所有外部变量；在类成员函数中会隐式包含this指针（C++20起弃用该隐式捕获，需要单独写为[=, this]）。
   - [&] 通过引用捕获所有外部变量的lambda表达式。
   - [var] 只捕获变量var。
   - [&var] 只捕获变量var的引用。
@@ -1080,7 +1080,7 @@ int main(int argc, char const *argv[])
         return a + b;
     };
     int ret = callback(func5);
-    std::cout << "callback(func4): " << ret << std::endl;
+    std::cout << "callback(func5): " << ret << std::endl;
     return 0;
 }
 ```
@@ -1206,12 +1206,12 @@ int main(int argc, char const *argv[])
 
 原生字符串字面量（Raw String Literals）是C++11引入的一个特性，它允许你在字符串中包含特殊字符（如反斜杠和引号）而不需要进行转义。原生字符串字面量以R"( 开始，以 )"结束。在这两个符号之间的所有字符都被视为字符串的一部分，包括换行符和引号。
 
-在C++20中，R"()"也支持通过前缀L、u、U和u8指定原生字符串字面量的类型。
+原生字符串字面量同样支持前缀L、u、U和u8（自C++11引入起即支持；C++20起u8字面量类型为char8_t）。
 
 1. L前缀：表示宽字符串字面量（wchar_t类型）。
-2. u前缀：表示UTF-8编码的字符串字面量（char16_t类型）。
+2. u前缀：表示UTF-16编码的字符串字面量（char16_t类型）。
 3. U前缀：表示UTF-32编码的字符串字面量（char32_t类型）。
-4. u8前缀：表示UTF-8编码的字符串字面量（char类型）。
+4. u8前缀：表示UTF-8编码的字符串字面量（C++20起为char8_t类型，之前为char）。
 
 举例说明如下。
 
@@ -1393,7 +1393,7 @@ int run_func(int n) {
 
 运行时断言在运行时检查，引入性能损失。且无法携带额外的错误信息，只是直接中止程序，不利于后续分析，另外对于模板实例化的实现是在编译阶段完成，运行时断言也无法处理。
 
-C++引入静态断言（static_assert）这一编译时断言机制，用于在编译阶段检查某个条件是否为真。如果条件为假，编译器会产生一个错误信息，并且编译过程会失败。静态断言通常用于在编译时验证模板参数、常量表达式或其他编译时可确定的条件。在C++中，可以在包含`#include <cassert>`头文件前使用`#define NDEBUG`宏来关闭静态断言。
+C++引入静态断言（static_assert）这一编译时断言机制，用于在编译阶段检查某个条件是否为真。如果条件为假，编译器会产生一个错误信息，并且编译过程会失败。静态断言通常用于在编译时验证模板参数、常量表达式或其他编译时可确定的条件。注意：`#define NDEBUG` 只能关闭 `<cassert>` 中的运行时 assert，static_assert 是编译期语法，不受 NDEBUG 影响、无法关闭。
 
 静态断言的语法如下：
 

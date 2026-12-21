@@ -16,8 +16,8 @@
 
 1. 没有虚函数和虚基类：该类型不能包含虚函数表或虚继承。
 2. 没有自定义的析构函数：该类型应使用编译器提供的默认析构函数。
-3. 可以有自定义的构造函数，但是不能有拷贝构造函数、移动构造函数、拷贝赋值函数、移动赋值函数。
-3. 基类和非静态成员本身满足平凡可拷贝类型：该类型的基类和非静态成员变量也必须是平凡可拷贝类型。
+3. 可以有自定义的构造函数，但是不能有用户自定义的拷贝构造函数、移动构造函数、拷贝赋值运算符、移动赋值运算符。
+4. 基类和非静态成员本身满足平凡可拷贝类型：该类型的基类和非静态成员变量也必须是平凡可拷贝类型。
 
 在C++中，可以使用std::is_trivially_copyable_v来判断一个类型是否是平凡可拷贝类型。
 
@@ -197,8 +197,8 @@ public:
 int main(int argc, char *argv[])
 {
     std::cout << std::boolalpha;
-    std::cout << "MyClass is trivial: " << std::is_trivial_v<MyClass> << std::endl;                         //false
-    std::cout << "MyClass1 is trivial: " << std::is_trivial_v<MyClass1> << std::endl;                       //true
+    std::cout << "MyClass is trivial: " << std::is_trivial_v<MyClass> << std::endl;                         //true
+    std::cout << "MyClass1 is trivial: " << std::is_trivial_v<MyClass1> << std::endl;                       //false
     std::cout << "MyClass2 is trivial: " << std::is_trivial_v<MyClass2> << std::endl;                       //true
 
     return 0;
@@ -211,11 +211,11 @@ int main(int argc, char *argv[])
 
 标准布局类型有以下要求：
 
-- 所有非静态成员变量具有相同的访问权限控制。所有的成员变量必须都是public、protected或private。
+- 所有非静态成员变量具有相同的访问权限控制，即同为public、protected或private之一。
 - 在类或结构体继承时，满足以下两种情况之一。 
-  - 派生类中有非静态成员变量，且只有一个仅包含静态成员(无成员)的基类。
+  - 派生类中有非静态成员变量，且至多只有一个含非静态成员的基类（其余基类不含非静态成员）。
   - 基类有非静态成员，而派生类没有非静态成员。
-- 类中的第一个非静态成员的类型与其基类和本身类型不同。
+- 类的第一个非静态数据成员不能与其任何基类的类型相同。
 - 没有虚函数和虚继承；类型不能包含虚函数表或虚继承机制。
 - 所有非静态成员都是标准布局类型，其基类也符合标准布局类型。
 
@@ -280,19 +280,18 @@ int main(int argc, char *argv[])
 
 ## aggregate_type
 
-聚合类型（Aggregate Type）是指那些可以进行聚合初始化（Aggregate Initialization）的类型。这是一种特殊的初始化方式，允许使用花括号 {} 直接初始化类的成员；C++20新增支持带基类的聚合类型，同时聚合类型支持使用"{}"和"()"进行初始化，其中{}初始化方式不支持缩窄转换，而()初始化方式支持缩窄转换。
+聚合类型（Aggregate Type）是指那些可以进行聚合初始化（Aggregate Initialization）的类型。这是一种特殊的初始化方式，允许使用花括号 {} 直接初始化类的成员；C++17起聚合类型可以带公有基类，C++20起支持使用"()"进行圆括号聚合初始化（圆括号初始化允许缩窄转换，而花括号初始化不允许）。
 
 聚合类型要求如下所示。
 
-1. 没有用户声明或者继承的构造函数(包含default)，类型不能有用户自定义的构造函数。
-2. 没有用户声明或者继承的赋值运算符，不能有用户自定义的赋值函数。
+1. 没有用户声明或者继承的构造函数（显式写"= default"也属于用户声明）。
+2. 没有私有或保护的非静态数据成员，所有非静态数据成员必须是公有的（可以自定义赋值运算符，不影响聚合性）。
 3. 没有虚函数，类型不能包含虚函数。
-4. 没有私有或保护的非静态成员，所有非静态成员必须是公有的。
-5. 没有私有，保护或虚继承的基类，基类必须是公有且非虚继承的。
+4. 没有私有、保护或虚继承的基类，基类必须是公有且非虚继承的。
 
 聚合类型支持默认的列表初始化, 可通过std::is_aggregate_v判断是否是聚合类型；聚合类型支持指定初始化，可以通过成员名进行初始化，具有如下要求。
 
-1. 指定的数据成员必须时非静态成员变量。
+1. 指定的数据成员必须是非静态成员变量。
 2. 每个非静态成员最多初始化一次。
 3. 非静态成员变量的初始化顺序与声明顺序相同。
 4. 针对联合体的数据成员初始化，只能指定一个。
@@ -349,7 +348,7 @@ int main(int argc, char *argv[])
     std::cout << s1.x_ << " " << s1.y_ << " " << s1.z_ << std::endl;
 
     // 聚合类型也支持使用"()"进行初始化 C++20
-    // 带基类的类型不支持
+    // 注意：带基类的聚合类型不支持圆括号初始化
     alg_demo s2(1, 2.0);
     std::cout << s2.x_ << " " << s2.y_ << std::endl;
 
@@ -385,13 +384,13 @@ POD类型(Plain Old Data)是兼容C语言的类型，C++可以直接调用POD类
 - 满足标准布局类型（standard-layout）：类型的内存布局是标准的、可预测的，它保证了类型在不同平台上的ABI兼容。
 - 所有非静态成员都是POD类型。
 
-可通过std::is_pod_v判断是否是POD类型。
+可通过std::is_pod_v判断是否是POD类型（该类型特征在C++20起已弃用，建议改用 is_trivial 与 is_standard_layout 的组合）。
  
 POD类型优点：
 
-- 字节赋值，可以安全的使用memset和memcpy对pod类型进行初始化。
+- 字节拷贝，可以安全的使用memset和memcpy对pod类型进行初始化。
 - 提供对C内存布局兼容，POD类型数据在C和C++间的操作总是安全的
-- 保证了静态初始化的安全有效性(放入目标文件的.bss字段，初始化之间被赋值0)
+- 保证了静态初始化的安全有效性（未显式初始化的静态 POD 对象放在 .bss 段，程序启动时自动清零）
 
 具体示例如下。
 
@@ -446,13 +445,15 @@ int main(int argc, char *argv[])
 #include <memory>
 #include <functional>
 #include <type_traits>
+#include <cstddef>
+#include <cstdlib>
 
 struct base
 {
     char a;
-    //reseved[2]
+    //padding[1]
     short b;
-    //reseved[4]
+    //padding[4]
     double c;
 };
 
@@ -515,8 +516,8 @@ int main(int argc, char *argv[])
 
     // alignof用于获取结构体和结构体成员的对齐值
     std::cout << "struct_align_default: " << alignof(struct_align_default) << std::endl;
-    std::cout << "struct_align_default::a: " << alignof(struct_align_default::a) << std::endl;
-    std::cout << "struct_align_default::b: " << alignof(struct_align_default::b) << std::endl;
+    std::cout << "struct_align_default::a: " << alignof(decltype(struct_align_default::a)) << std::endl;
+    std::cout << "struct_align_default::b: " << alignof(decltype(struct_align_default::b)) << std::endl;
     std::cout << "struct_align_1: " << alignof(struct_align_1) << std::endl;
 
     // alignment_of用于获取结构体和结构体成员的对齐值
@@ -530,15 +531,17 @@ int main(int argc, char *argv[])
     std::aligned_union_t<64, int, char, double> union_b;
     std::cout << sizeof(union_b) << " " << alignof(union_b) << std::endl;                        //64 8
 
-    // std::align_alloc用于分配对齐的内存，返回一个指向对齐内存的指针
-    int* p = reinterpret_cast<int*>(std::aligned_alloc(64, 512));
+    // C++17 起可用带对齐参数的 operator new 分配对齐内存；
+    // 所测 MinGW 工具链的 <cstdlib> 未在 C++ 模式下声明 std::aligned_alloc
+    int* p = static_cast<int*>(::operator new(512, std::align_val_t{64}));
     *p = 1;
     std::cout << *p << std::endl;
-    std::free(p);
+    ::operator delete(p, std::align_val_t{64});
 
     // 申请对齐的内存
-    std::unique_ptr<int, std::function<void(int*)>> ptr(reinterpret_cast<int*>(std::aligned_alloc(64, 512)), 
-                                                    [](int* p) { std::free(p); });
+    std::unique_ptr<int, std::function<void(int*)>> ptr(
+        static_cast<int*>(::operator new(512, std::align_val_t{64})),
+        [](int* p) { ::operator delete(p, std::align_val_t{64}); });
     *ptr = 1;
     std::cout << *ptr << std::endl;
     return 0; 

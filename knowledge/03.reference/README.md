@@ -93,7 +93,7 @@ int main(int argc, char *argv[])
 
 ## move_semantics
 
-std::move时C++11引入的一个函数，它将左值转换为右值引用，从而触发移动语义。std::move返回一个右值引用，其功能等同于如下实现。
+std::move是C++11引入的一个函数，它将实参转换为右值引用（更准确地说，转换为将亡值 xvalue），从而触发移动语义。std::move返回一个右值引用，其功能等同于如下实现。
 
 ```cpp
 // std::move等同于static_cast<T&&>(x)
@@ -112,7 +112,7 @@ int &&rref = static_cast<int&&>(x);
 具体示例如下所示。
 
 ```cpp
-include <iostream>
+#include <iostream>
 
 class demo
 {
@@ -134,8 +134,12 @@ public:
     }
     
     /// move assignment operator
-    /// 移动构造函数和赋值构造函数的返回值需要是引用类型，否则会造成复制
+    /// 移动赋值运算符的返回值需要是引用类型，否则会造成多余的复制
     demo& operator=(demo &&other) {
+        if (this == &other) {
+            return *this;
+        }
+        delete ptr_;
         ptr_ = other.ptr_;
         other.ptr_ = nullptr;
         std::cout << "move assignment operator" << std::endl;
@@ -212,10 +216,10 @@ int main(int argc, char *argv[])
 
 引用折叠的规则如下：
 
-1. 左值引用类型与所有类型组合都是左值引用类型。
-2. 右值引用类型与非左值引用组合则是右值引用类型。
+1. 任何包含左值引用的组合，结果都是左值引用类型。
+2. 两个右值引用组合（R&& 与 R&&）才得到右值引用类型，其余情况为左值引用。
 
-| 类模板型 | 实际类型 | 组合类型 |
+| 模板参数类型 | 传入类型 | 组合结果 |
 | --- | --- | --- |
 | T& | R | R& |
 | T& | R& | R& |
@@ -269,8 +273,8 @@ int main(int argc, char const *argv[])
     std::cout << "ref3 lref: " << std::is_lvalue_reference<decltype(ref3)>::value << " ";
     std::cout << "ref3 rref: " << std::is_rvalue_reference<decltype(ref3)>::value << std::endl;
 
-    print(a);             // int& 类型
-    print(std::move(a));  // int类型
+    print(a);             // 左值：T 推导为 int&
+    print(std::move(a));  // 右值：T 推导为 int
 
     return 0;
 }
@@ -284,7 +288,7 @@ int main(int argc, char const *argv[])
 
 ```cpp
 // 完美转发，t可以保证使用原始的属性，不会被修改
-// typenaeme T &&则是万能引用
+// typename T&& 则是万能引用
 template <typename T>
 void perfect_forward(T&& t) {
     func(std::forward<T>(t));

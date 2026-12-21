@@ -20,12 +20,10 @@
 
 ```bash
 cd accumulation
-make          # 产物：../executables/ModernCpp
+make          # 产物：../executables/accumulation
 make ex       # 构建并直接运行
+make clean    # 清理 .o 与产物
 ```
-
-> 注意：`algorithm/` 与 `accumulation/` 的 `Makefile` 都输出 `../executables/ModernCpp`，
-> 两者会互相覆盖，构建完一个再跑另一个（见 `Problem.md` 的 B-08）。
 
 ## 说明
 

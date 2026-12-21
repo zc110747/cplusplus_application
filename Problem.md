@@ -56,6 +56,9 @@
 | S-06 索引完整性 | ✅ 已修复 | 新增 `algorithm/README.md`、`accumulation/README.md`（3 行 → 完整索引）、`learning_notes/README.md`（42 章对照表）；根 `README.md` 增加「其它目录」一节 |
 | B-11 `build/` 索引大小写 | ✅ 已修复 | `git mv Build→build` 纯大小写重命名，前后 blob 哈希同为 `f5d089f`；索引现有路径 `build/build.mk` 与 97 个 Makefile 的 `include ../build/build.mk` 一致 |
 | B-10 / S-05 产物名 `target` vs `target.exe` | ✅ 已修复 | 只改 `build/build.mk`：`$(CC) -dumpmachine` 判定平台补 `$(EXEEXT)`，产物直接 `-o` 到最终路径（去掉 `mv`）。副本内两遍构建：第一遍 **97/97 通过、0 warning**，第二遍 **97/97 全 `Nothing to be done`、0 次重链**；`make ex` 在 `./` 与 `../executables` 两种路径下均可运行 |
+| B-08 三个工程输出同名产物 | ✅ 已修复（第二轮） | `accumulation/`、`algorithm/`、`learning_notes/modern_book/` 的 `executables` 分别改为 `accumulation`、`algorithm`、`modern_book`，统一输出到仓库根 `executables/`；全量构建后 6 个具名产物互不覆盖且均可运行 |
+| B-07 `build/build.mk` 通用缺陷 | ✅ 大部分已修复 | `-lpthread -lm` 已拆入 `LDLIBS`、已启用 `-Wall -Wextra`、`mkdir -p` 已补、`clean` 已含产物；第二轮把 3 个 C++26 模块的 `-lstdc++exp` 也从 `STD_VERSION` 移到 `LDLIBS`。保留项：`STD_VERSION` 默认 C++20、`tags: ctags -R *` |
+| 文档文字/说明错误（第二轮） | ✅ 已修复 | 20 份 md 逐份校对（+354/−322 行），涵盖标准版本归属、API 语义、术语/错别字、代码注释与输出不符等；189 个含 `main` 的文档示例片段用 `g++ -std=c++23 -fsyntax-only` 校验 **0 失败** |
 
 ## 摘要
 
@@ -758,3 +761,33 @@ git check-ignore -v knowledge/06.stl/array/target knowledge/07.std/charconv/targ
 - 本清单**不包含修复建议的实现**，也未改动仓库中的任何源文件。
 - 标注"已实测"的条目均可由附录命令复现；标注"未验证"的条目为纯静态推导。
 - `libstdc++ 版本导致的环境差异`（如 `<mdspan>` 缺失、`-ltbb` 未安装）与"代码自身缺陷"已分别归入 B 类与其它类别，请勿混为一谈。
+
+---
+
+## 10. 2026-12-21 第二轮：文档校对与构建收尾
+
+- 范围：根 `README.md`、`knowledge/*/README.md`（15 份）、`knowledge/plans.md`、
+  `algorithm/README.md`、`accumulation/README.md`、`learning_notes/README.md`、`15.tools/README.md`，共 20 份 md；
+  以及 `knowledge/04.class/main.cpp`、`learning_notes/modern_book/Chapter-10/construct.cpp` 两处注释。
+- 文档修复类别（均以 `g++ 15.2.0` 标准行为为依据）：
+  - 标准版本归属：`inline namespace`（C++11 而非 C++17）、`std::shared_mutex`（C++17，`shared_timed_mutex` 为 C++14）、`std::memory_resource`（C++17）、
+    `<charconv>`（C++17）、`std::decay_t`（C++11）、非类型模板 `auto`（C++17）、前缀原生字符串（C++11 起）、聚合带基类（C++17）；
+  - API 语义：`std::iostream` 继承方向、`[[fallthrough]]`/`[[nodiscard]]`/`[[maybe_unused]]`/`[[no_unique_address]]`、
+    `switch constexpr`（不存在）、`std::thread` 非模板、`std::bitset` 头文件、`scoped_allocator_adaptor`、
+    `std::numeric_limits` 的 `min/lowest/epsilon`、`std::numbers` 对数常量、`void*` 隐式转换方向、`ndebug` 与 `static_assert`、
+    `std::ranges::actions` 未入标准、`stop_token` 语义（原文误写成信号量计数器）、`<bit>`/`<version>`/`<ciso646>` 描述；
+  - 术语/错别字：`显示`→`显式`、`__Pragma`→`_Pragma`、`__has_include__`→`__has_include`（及 `__has_builtin` 等）、
+    `char8_t`、`IEC 559`、`quiet_NaN`、`quite`、`goto`、`显示删除`；
+  - 文档示例代码：补齐缺失 `#include`、修正 `gen().min()`、`a15` 对 const 引用赋值、重复的 `double value`、
+    未定义的 `receiver/sender` 与 `print_span`、折叠表达式左右命名互换、`IsPrime` 递归深度超限（改用带 `Stop` 参数的偏特化，深度降到 √N）、
+    MinGW 下不可用的 `std::aligned_alloc`（改为对齐版 `operator new`）、补全 `std::spanstream` 示例、`#if` 宏续行缺失等；
+  - 目录索引：`plans.md` 的模块路径（`decltype`→`13.modern_cpp/auto`、`numeric`→`06.stl`）、`shared_mutex`/`shared_timed_mutex` 版本行、
+    `14.cpp_new_feature` 目录补 `stacktrace` 链接、`*this`/`[=, this]` 说明。
+- 构建修复：
+  - B-08：`accumulation` / `algorithm` / `modern_book` 三个 Makefile 各自命名产物，不再互相覆盖；
+  - `14.cpp_new_feature/{print,stacktrace,deducing_this}`：`-lstdc++exp` 从 `STD_VERSION` 移入 `LDLIBS`。
+- 回归（仓库副本，清空全部 `.o/.exe/target` 后）：
+  - 第一遍：`PASS=97 FAIL=0 WARN=0`（`-Wall -Wextra`）；
+  - 第二遍：`PASS2_NOOP=97 REBUILD=0`；
+  - 产物：`executables/{accumulation,algorithm,modern_book,studylayout,studysmartpoint,studytypecast}.exe` 均生成并可运行；
+  - 文档片段：189 个含 `main` 的示例 0 编译失败；`learning_notes/modern_book` 的 CMake 路径（C++23）配置+构建通过。

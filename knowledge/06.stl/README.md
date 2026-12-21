@@ -621,7 +621,7 @@ std::map<int, int, decltype(funcomp)> c5(funcomp);
 
 ### mdspan
 
-mdspan是C++23引入的一个容器视图类，它提供了一种轻量级的、非拥有的方式来访问多维连续的对象序列，用于处理动态大小和静态大小数组。mdspan提供了与数组相关的操作，如访问元素、获取大小和范围。mdspan与原始的数组结构具有相同的内存地址，因此可以通过修改mdspan来修改原始数据，这样就扩展了数组的访问。
+mdspan是C++23引入的一个连续内存视图类，它提供了一种轻量级的、非拥有的方式来访问多维连续的对象序列，用于处理动态大小和静态大小数组。mdspan提供了与数组相关的操作，如访问元素、获取大小和范围。mdspan直接引用原始数组的内存（data() 指向原数组首地址），因此可以通过修改mdspan的元素来修改原始数据。
 
 mdspan参考网址: <https://en.cppreference.com/w/cpp/header/mdspan.html>
 
@@ -1041,7 +1041,7 @@ std::set<int, decltype(funcomp)> c5(funcomp);
 
 ## span
 
-span是C++20引入的一个容器视图类，它提供了一种轻量级的、非拥有的方式来访问连续的对象序列，用于处理动态大小和静态大小数组。span提供了与数组相关的操作，如访问元素、获取大小和范围。span与原始的数组结构具有相同的内存地址，因此可以通过修改span来修改原始数据，这样就扩展了数组的访问。
+span是C++20引入的一个连续内存视图类，它提供了一种轻量级的、非拥有的方式来访问连续的对象序列，用于处理动态大小和静态大小数组。span提供了与数组相关的操作，如访问元素、获取大小和范围。span直接引用原始数组的内存（data() 指向原数组首地址），因此可以通过修改span的元素来修改原始数据。
 
 其结构原型如下所示。
 
@@ -1141,6 +1141,17 @@ spanstream主要支持如下方法和类型。
 #include <span>
 #include <iostream>
 #include <spanstream>
+#include <string>
+
+template <typename T>
+void print_span(const std::span<T> &arr, std::string extra = "")
+{
+    std::cout << extra << ": ";
+    for (auto x : arr) {
+        std::cout << x << " ";
+    }
+    std::cout << std::endl;
+}
 
 int main(int argc, const char *argv[])
 {

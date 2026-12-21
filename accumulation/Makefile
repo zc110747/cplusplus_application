@@ -21,7 +21,7 @@ include_path = -Iincludes/
 
 # This is the file name of the executables and path where 
 # place the executables
-executables = ModernCpp
+executables = accumulation
 executables_path = ../executables
 
 # Including this file allows access to the Build System.

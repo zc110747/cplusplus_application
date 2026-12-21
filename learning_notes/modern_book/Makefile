@@ -59,8 +59,8 @@ include_path = -I"reference/" -I"modules/" -I"lambda/"
 
 # This is the file name of the executables and path where 
 # place the executables
-executables = ModernCpp
-executables_path = ../executables
+executables = modern_book
+executables_path = ../../executables
 CFLAGS += -g
 
 # Including this file allows access to the Build System.

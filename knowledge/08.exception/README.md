@@ -6,9 +6,9 @@ C++ 异常处理是一种机制，用于在程序运行时处理错误和异常�
 - [throw关键字](#throw)
 - [exception](#exception)
 - [noexcept修饰符和noexcept操作符](#noexcept)
-- [系统定义异常](#execpt_class)
+- [系统定义异常](#stdexcept)
 - [用户自定义异常](#user_define_except)
-- [std::expected(c++20)](#expected)
+- [std::expected(c++23)](#expected)
 - [system_error(c++11)](#system_error)
 
 ## except_grammer
@@ -93,7 +93,7 @@ exception是C++中处理异常的一系列功能的组合，用于表示异常�
 
 exception参考网址: <https://en.cppreference.com/w/cpp/header/exception.html>
 
-对于exception，支持一下类型说明。
+对于exception，支持以下类型说明。
 
 - std::exception：所有异常的基类。
 - std::nested_exception：捕获并存储当前异常，用于在异常处理中嵌套异常。
@@ -107,7 +107,7 @@ exception参考网址: <https://en.cppreference.com/w/cpp/header/exception.html>
 | current_exception() | 获取当前异常对象 |
 | rethrow_exception(std::exception_ptr p) | 抛出异常对象 |
 | throw_with_nested(const char* message) | 抛出带有std::nested_exception类型的异常对象 |
-| rethrow_if_nested() | 判断时nested异常，继续抛出 |
+| rethrow_if_nested() | 判断是nested异常时，继续抛出内部异常 |
 | terminate | 异常抛出出错时调用中止程序 |
 | get_terminate() | 获取当前异常处理函数 |
 | set_terminate(terminate_handler) | 设置异常处理函数 |
@@ -146,10 +146,10 @@ int main(int argc, const char* argv[])
 - noexcept(true/false)：表示函数是否抛出异常取决于expression的值。如果expression为true，则声明函数不会抛出异常；如果expression为false，则函数可能抛出异常。
 - noexcept(expression): 计算函数或者表达式执行是否会产生异常，**结果是true或者false**。可以和上面语句组合起来使用，格式为noexcept(noexcept(expression))。
 
-对于C++11来说，标准规定类中以下函数默认为noexcept(ture)。
+对于C++11来说，标准规定类中以下函数在成员/基类不抛异常时默认为noexcept(true)。
 
-1. 默认构造函数、默认复制构造函数、默认赋值函数、默认移动构造函数和默认移动赋值函数的类型为noexcept(true)。
-2. 类型的析构函数以及delete运算符默认带有noexcept声明，即使自定义实现的析构函数也会默认带有noexcept声明，除非类型本身或者其基类和成员明确使用noexcept(false)声明析构函数。
+1. 隐式声明的默认构造函数、默认复制/移动构造函数和默认复制/移动赋值运算符：若其直接基类与成员对应操作均为noexcept，则默认为noexcept(true)。
+2. 隐式声明的析构函数默认为noexcept(true)（除非基类或成员的析构函数为noexcept(false)）；用户自定义的析构函数同样默认noexcept(true)，但若其内部抛出异常仍会调用std::terminate，除非显式声明noexcept(false)。
 
 具体示例如下所示。
 
@@ -205,7 +205,7 @@ int main(int argc, char* argv[])
     }
 
     try {
-        func3<int>(1);           // 执行继续，捕获异常并打印
+        func3<int>(1);           // T=int：noexcept(true)，不抛异常，打印 func3<int>()
     } catch (std::runtime_error& e) {
         std::cout << "exception: " << e.what() << std::endl;
     }
@@ -228,18 +228,18 @@ int main(int argc, char* argv[])
 
 ## stdexcept
 
-C++中定义了一系列exception类，这些异常类都继承自std::exception类。用于在程序运行时报告错误或异常情况。这些异常定义在头文件stdexcept中。
+C++中定义了一系列exception类，这些异常类都继承自std::exception类。用于在程序运行时报告错误或异常情况。其中 std::logic_error、std::runtime_error 及其派生类（invalid_argument、out_of_range、length_error、overflow_error 等）定义在头文件 <stdexcept> 中；std::bad_alloc 在 <new>，std::bad_cast、std::bad_typeid 在 <typeinfo>，std::bad_function_call 在 <functional>，std::system_error 在 <system_error>。
 
 stdexcept参考网址：<https://en.cppreference.com/w/cpp/header/stdexcept.html>。
 
 - std::exception：所有标准异常类的基类，提供了一个虚函数what()，用于返回异常的描述信息
 - std::bad_alloc：当new操作符无法分配内存时抛出。
-- std::bad_cast: 当dynamic_cast转换失败时抛出
-- std::bad_typeid: 当typeid操作符无法获取类型信息时抛出
+- std::bad_cast: 当对引用的dynamic_cast转换失败时抛出（指针转换失败返回空指针）
+- std::bad_typeid: 当对多态类型的空指针解引用执行typeid时抛出
 - std::bad_function_call: 当std::function对象无法调用时抛出
 - std::invalid_argument: 当传递给函数的参数无效时抛出
 - std::out_of_range: 当访问容器或数组时超出范围时抛出
-- std::length_error: 当字符串长度超过允许的最大值时抛出
+- std::length_error: 当试图创建长度超过最大允许值的对象（如 std::string）时抛出
 - std::logic_error: 当逻辑错误发生时抛出
 - std::runtime_error: 当运行时错误发生时抛出
 - std::overflow_error: 当数值溢出时抛出
@@ -298,11 +298,11 @@ int main(int argc, char* argv[])
 
 ## expected
 
-expected是C++23标准库引入头文件中。它用于表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息，为处理函数可能失败的情况提供了一种更安全、更清晰的方式，替代了传统的错误码或者异常处理机制。
+expected是C++23标准库引入的<expected>头文件。它用于表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息，为处理函数可能失败的情况提供了一种更安全、更清晰的方式，替代了传统的错误码或者异常处理机制。
 
 expected参考网址: <https://en.cppreference.com/w/cpp/header/expected.html>
 
-std::expected支持以下类模板。
+std::expected支持以下类。
 
 - std::expected<T, E>: 表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息。T表示成功返回的值的类型，E表示错误信息的类型。
 - std::unexpected<E>: 表示一个操作可能失败并返回一个错误信息。E表示错误信息的类型。
@@ -363,17 +363,17 @@ int main(int argc, char* argv[])
 
 ## system_error
 
-system_error是C++11中引入的头文件中。它用于处理操作系统和库函数的错误。它提供了一系列错误相关的类，包含std::error_category、std::error_condition、std::errc、std::error_code、std::system_error等。
+system_error是C++11引入的头文件<system_error>。它用于处理操作系统和库函数的错误。它提供了一系列错误相关的类，包含std::error_category、std::error_condition、std::errc、std::error_code、std::system_error等。
 
 system_error参考网址：<https://en.cppreference.com/w/cpp/header/system_error.html>
 
 - error_category类是错误类别的基类，它定义了错误类别的接口。具体来说，它包含以下成员函数。
-- error_condition类型用于存储一个与平台无关的错误条件标识值。与 `std::error_code` 类型一样，它通过一个整数值和一个 `std::error_category` 来唯一标识，但与 `std:：error_code` 不同的是，其值不受平台影响。
+- error_condition类型用于存储一个与平台无关的错误条件标识值。与 `std::error_code` 类型一样，它通过一个整数值和一个 `std::error_category` 来唯一标识，但与 `std::error_code` 不同的是，其值不受平台影响。
 - errc: 通过强枚举类型列出了所有标准的“<cerrno>”宏常量。
 - error_code: 错误代码类，用于存储一个错误代码，该错误代码与平台相关。
 - system_error: 用于报告具有错误代码的异常情况的异常类。
 
-关于error_category类模板的成员函数。
+关于error_category类的成员函数（system_category、iostream_category、future_category 是返回对应类别对象的全局函数，不属于成员函数）。
 
 | 成员函数 | 描述 |
 | --- | --- |
@@ -386,12 +386,12 @@ system_error参考网址：<https://en.cppreference.com/w/cpp/header/system_erro
 | operator!= | 重载不相等运算符 |
 | operator< | 重载小于运算符 |
 | operator<=> | 三向比较运算符(C++20) |
-| generate_category | 生成错误类别 |
-| system_category | 返回系统错误类别 |
-| iostream_category | 返回输入输出错误类别 |
-| future_category | 返回future错误类别 |
+| ~error_category | 虚析构函数（通过派生类实现自定义错误类别） |
+| system_category | 全局函数：返回系统错误类别 |
+| iostream_category | 全局函数：返回输入输出错误类别 |
+| future_category | 全局函数：返回future错误类别 |
 
-关于system_error类模板的成员函数。
+关于system_error类的成员函数。
 
 | 函数 | 描述 |
 | --- | --- |
@@ -399,7 +399,7 @@ system_error参考网址：<https://en.cppreference.com/w/cpp/header/system_erro
 | code | 获取错误代码 |
 | what | 获取错误消息 |
 
-关于error_code类模板的成员函数。
+关于error_code类的成员函数。
 
 | 函数 | 描述 |
 | --- | --- |

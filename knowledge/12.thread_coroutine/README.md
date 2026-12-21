@@ -667,7 +667,7 @@ int main(int argc, const char *argv[])
 
 ## condition_variable
 
-condition_variable是C++11引入的一个类模板，用于在多线程环境中进行线程同步。它通常与std::mutex结合使用，用于在一个线程等待某个条件满足时阻塞该线程，而在另一个线程满足该条件时通知等待的线程继续执行。
+condition_variable是C++11引入的一个类，用于在多线程环境中进行线程同步。它通常与std::mutex结合使用，用于在一个线程等待某个条件满足时阻塞该线程，而在另一个线程满足该条件时通知等待的线程继续执行。
 
 condition_variable参考网址：<https://en.cppreference.com/w/cpp/thread/condition_variable.html>
 
@@ -732,7 +732,7 @@ int main(int argc, const char *argv[])
 
 ## execution
 
-execution是C++17引入的一个头文件，用于定义异步任务的执行策略, 包括顺序执行、并行执行、并行无序执行和无序执行等。execution可以用于algorithm中使用，例如std::for_each、std::transform等，提高执行效率。不过在使用execution需要增加"-ltbb"用于链接相关的库，解决链接时缺少函数接口问题。
+execution是C++17引入的头文件，用于定义算法的执行策略, 包括顺序执行、并行执行、并行无序执行和无序执行等。execution可以用于algorithm中使用，例如std::for_each、std::transform等，提高执行效率。在部分工具链（如较早版本的libstdc++）上，使用并行策略需要额外链接TBB（"-ltbb"）；当前仓库的MSYS2 g++ 15.2可直接链接，Makefile未额外指定该库。
 
 execution参考网址：<https://en.cppreference.com/w/cpp/header/execution>
 
@@ -976,6 +976,12 @@ constexpr explicit latch( std::ptrdiff_t expected );
 具体示例如下所示。
 
 ```cpp
+#include <chrono>
+#include <iostream>
+#include <latch>
+#include <thread>
+#include <vector>
+
 int main(int argc, const char* argv[])
 {
     constexpr int num_threads = 4;
@@ -1499,7 +1505,7 @@ int main(int argc, const char *argv[])
 
 ## semaphore
 
-semaphore是C++20引入的同步原义库文件，用于多线程同步，可让一组线程等待直到某个事件完成。对于semaphore库文件，主要支持counting_semaphore和binary_semaphore.
+semaphore是C++20引入的同步原语头文件，通过计数器控制同时访问共享资源的线程数量。对于semaphore库文件，主要支持counting_semaphore和binary_semaphore.
 
 semaphore参考网址: <https://en.cppreference.com/w/cpp/header/semaphore.html>
 
@@ -1543,8 +1549,8 @@ void writer(void)
 
 int main(int argc, const char *argv[])
 {
-    std::thread t1(receiver);
-    std::thread t2(sender);
+    std::thread t1(reader);
+    std::thread t2(writer);
     
     t1.join();
     t2.join();
@@ -1581,8 +1587,8 @@ void writer(void)
 
 int main(int argc, const char *argv[])
 {
-    std::thread t1(receiver);
-    std::thread t2(sender);
+    std::thread t1(reader);
+    std::thread t2(writer);
     
     t1.join();
     t2.join();
@@ -1592,7 +1598,7 @@ int main(int argc, const char *argv[])
 
 ## shared_mutex
 
-shared_mutex是C++14引入的一种读写锁头文件。与普通的互斥锁（如mutex）不同，shared_mutex允许多个线程同时进行读操作，但在写操作时会独占资源，确保数据的一致性。这种特性使得它在多读少写的场景下能显著提高并发性能。
+shared_mutex是C++17引入的读写锁类，定义在`<shared_mutex>`头文件（C++14仅提供带超时的shared_timed_mutex）。与普通的互斥锁（如mutex）不同，shared_mutex允许多个线程同时进行读操作，但在写操作时会独占资源，确保数据的一致性。这种特性使得它在多读少写的场景下能显著提高并发性能。
 
 shared_mutex参考网址：<https://en.cppreference.com/w/cpp/header/shared_mutex.html>
 
@@ -1701,7 +1707,7 @@ int main(int argc, const char *argv[])
 
 ### shared_timed_mutex
 
-shared_timed_mutex是C++14引入的，带时间限制的读写锁，用于多线程同步，可让一组线程等待直到某个事件完成。与shared_mutex相比，它支持超时等待，即如果在指定时间内没有获取到锁，线程会返回失败。
+shared_timed_mutex是C++14引入的带超时功能的读写锁，与shared_mutex相比，它支持超时等待，即如果在指定时间内没有获取到锁，线程会返回失败。
 
 std::shared_timed_mutex支持的方法如下所示。
 
@@ -1806,9 +1812,9 @@ int main(int argc, const char *argv[])
 
 ## stop_token
 
-std::stop_token是C++20引入的同步原语，定义在`<stop_token>`头文件中，用于多线程同步，可让一组线程等待直到某个事件完成。
+std::stop_token是C++20引入的协作式取消机制，定义在`<stop_token>`头文件中。线程通过stop_token查询是否收到停止请求或注册回调，而不会被强制终止，由线程自己在合适的时机退出；std::jthread内部持有stop_source，析构时会自动request_stop()并join。
 
-它的工作模式是基于计数器的，初始值为0，当调用release()方法时，计数器会增加，当调用acquire()方法时，计数器会减少。如果计数器为0，调用acquire()方法的线程会阻塞，直到计数器增加到非0值。
+它的工作方式不是计数器，而是共享的停止状态：停止请求一旦发出就保持有效，之后创建的stop_token也会看到该请求。
 
 其提供以下三种重要类型。
 

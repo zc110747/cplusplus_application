@@ -25,7 +25,7 @@
 cd knowledge/15.tools/<模块>
 make            # 编译并输出 target
 make ex         # 编译后直接运行
-make clean      # 清理 .o
+make clean      # 清理 .o 与产物
 ```
 
 所有模块共用仓库根的 `build/build.mk`，标准版本由各模块的 `STD_VERSION` 指定（默认 `-std=c++20`）。

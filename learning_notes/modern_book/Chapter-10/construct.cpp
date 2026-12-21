@@ -56,7 +56,7 @@ namespace CONSTRUCT
         int i_;
     };
 
-    //10.3 显示删除的其他用途
+    //10.3 显式删除的其他用途
     struct type_delete
     {
         void* operator new(std::size_t) = delete;
@@ -101,8 +101,8 @@ namespace CONSTRUCT
         a1.print();
         c1.print();
 
-        //10.2 显示默认和显示删除
-        //显示默认和显示删除的，在声明函数的尾部添加=default和=delete
+        //10.2 显式默认和显式删除
+        //显式默认和显式删除的，在声明函数的尾部添加=default和=delete
         //=default可以添加到类内部，也可以添加到类外部
         //=delete必须添加到类内部的函数声明
         cout<<"\nchapter10.2\n  ";
@@ -110,7 +110,7 @@ namespace CONSTRUCT
         ptr->print();
         cout<<is_trivial<Trivial>::value<<" | ";
 
-        //10.3 显示删除的其他用途
+        //10.3 显式删除的其他用途
         //可以删除普通函数或者类的成员函数，用于阻止某些动作
         //type_delete type3 = new type_delete;  //编译出错
         cout<<"\nchapter10.3\n  ";

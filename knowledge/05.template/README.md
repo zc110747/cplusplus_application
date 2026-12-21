@@ -207,7 +207,7 @@ demo<int> d1;
 demo d2{2};
 ```
 
-不过以下情况时，必须显示指定的模板类型。
+不过以下情况时，必须显式指定模板类型。
 
 - 模板函数调用时，参数无法提供足够信息。
 - 模板类实例化时，类型无法提供足够信息或类型推导存在歧义。
@@ -269,7 +269,7 @@ int main(int argc, char *argv[])
     std::cout << result << std::endl;
 
     
-    // 通过类型推导确定T的类型，不用显示指定
+    // 通过类型推导确定T的类型，不用显式指定
     demo d3{3};
     std::cout << "d3.get_val() = " << d3.get_val() << std::endl;
     return 0;
@@ -282,7 +282,7 @@ class和typename都可以用来声明类型模板参数。
 
 - 声明模板参数时，class和typename都可以使用，没有区别。
 - 在模板内部，如果一个名称是依赖于模板参数的，并且它是一个类型；那么在使用这个名称时，必须使用typename来告诉编译器这是一个类型。
-- 声明模板模板参数，必须使用class, 不能使用typename。这里模板模板参数是一种特殊的模板参数，它允许你在模板中使用另一个模板类型作为参数，可以将模板的行为委托给另一个模板。
+- 声明模板模板参数时，传统写法使用class；C++17起也允许使用typename。这里模板模板参数是一种特殊的模板参数，它允许你在模板中使用另一个模板类型作为参数，可以将模板的行为委托给另一个模板。
 
 具体示例如下所示。
 
@@ -297,7 +297,7 @@ public:
     typename T::value_type val;  
 };
 
-// 模板模板参数Container，必须使用class, 不能使用typename
+// 模板模板参数Container（C++17起这里用class或typename都可以）
 template <template <typename> class Container>
 class  demo_2{
 public:
@@ -325,7 +325,7 @@ int main(int argc, char *argv[])
 - 模板特化是指为特定类型或特定值提供模板的特殊实现；当使用特化类型实例化模板时，编译器会优先使用特化版本而非通用模板。
 - 模板偏特化是指为特定类型或特定值提供模板的部分特殊实现，对于模板偏特化来说，仍然保留部分模板参数。
 
-模板特化和偏特化的最大差别就是特化模板完全实例化，不存在模板类型；而偏特化模板仍然保留部分模板参数。另外按照匹配优先级来说，模板特化 > 偏特化 > 通用模板，即如果匹配特化模板，那么就会优先使用特化模板；如果匹配特化模板，那么就会匹配偏特化模板；如果不存在偏特化模板，才去匹配通用模板；如果通用模板也不匹配，才进行报错，这也是模板匹配的SFINAE机制之一，会在后面进行说明。
+模板特化和偏特化的最大差别就是特化模板完全实例化，不存在模板类型；而偏特化模板仍然保留部分模板参数。另外按照匹配优先级来说，模板特化 > 偏特化 > 通用模板，即如果匹配特化模板，那么就会优先使用特化模板；如果不匹配特化模板，就会继续匹配偏特化模板；如果不存在匹配的偏特化模板，才去匹配通用模板；如果通用模板也不匹配，才会报错。这套优先级由模板偏序规则决定，与后面说明的SFINAE不是同一机制。
 
 具体示例如下所示。
 
@@ -367,7 +367,7 @@ public:
 template <>
 class demo<std::vector<int>> {
 public:
-    // 偏特化实现
+    // 特化实现
     demo() {
         std::cout << "demo<std::vector<int>>" << std::endl;
     }
@@ -401,10 +401,10 @@ int main(int argc, char *argv[])
 
 在使用默认模板参数时，需要注意以下几点：
 
-- 默认模板参数只能在模板定义中指定，不能在模板调用中指定。
-- 默认模板参数只能指定从右向左的默认值，中间不能够跳过，否则会导致编译错误。
-- 默认模板参数只能在模板定义中指定一次，不能在模板调用中指定多次。
-- 默认模板参数仅在未指定类型或者无法根据参数进行类型推导时有效。
+- 默认模板参数在模板定义中指定，调用时如果没有显式提供或无法从实参推导，就使用默认值。
+- 默认模板参数只能从右向左连续指定，中间不能跳过，否则会导致编译错误。
+- 同一模板参数的默认值只能指定一次，不能重复定义。
+- 当模板参数可由函数实参推导出类型时，推导结果优先于默认模板参数。
 
 如果模板参数只有一个，且指定了默认值，可以使用`demo`或`demo<>`来使用默认模板参数，如果作为函数的形参类型，只能使用`demo<>`格式来声明。
 
@@ -434,7 +434,7 @@ public:
     void set_val(T val) {val_ = val;}
 
 private:
-    T val_;
+    T val_{};
 };
 
 template <typename T, int N1 = 1, int N2 = 3>
@@ -490,7 +490,7 @@ int main(int argc, char *argv[])
 2. 可变参数模板的语法是在模板参数列表中使用省略号(...)来表示可变数量的参数。
 3. 可变参数模板的参数可以是任意类型，包括基本类型、类类型、指针类型等。
 
-对于可变参数模板，最重要的时如何展开参数包，展开参数包的方式有以下几种：
+对于可变参数模板，最重要的是如何展开参数包，展开参数包的方式有以下几种：
 
 1. 递归展开参数包。
 2. 初始化列表展开参数包。
@@ -532,10 +532,10 @@ int main(int argc, char *argv[])
 
 配合着可变参数，需要折叠表达式，用于对模板参数包在二元运算符上进行折叠操作。折叠表达式可以简化对可变参数模板的处理，尤其是在需要对参数包中的所有参数进行累积操作时，主要包含以下几种形式。
 
-1. 一元左折叠: (pack op ...)
-2. 一元右折叠: (... op pack)
-3. 二元左折叠: (init op pack op ...)
-4. 二元右折叠: (... op pack op init)
+1. 一元左折叠: (... op pack)
+2. 一元右折叠: (pack op ...)
+3. 二元左折叠: (init op ... op pack)
+4. 二元右折叠: (pack op ... op init)
 
 ```cpp
 #include <iostream>
@@ -544,13 +544,13 @@ int main(int argc, char *argv[])
 // 一元左折叠实现拼接
 template <typename... Args>
 auto concat_left(Args... args) {
-    return (args + ...);            // 展开形式为：((arg1 + arg2) + arg3) + ...
+    return (... + args);            // 展开形式为：((arg1 + arg2) + arg3) + ...
 }
 
 // 一元右折叠实现拼接
 template <typename... Args>
 auto concat_right(Args... args) {
-    return (... + args);            // 展开形式为：arg1 + (arg2 + (arg3 + ...))
+    return (args + ...);            // 展开形式为：arg1 + (arg2 + (arg3 + ...))
 }
 
 // 二元左折叠实现拼接
@@ -567,8 +567,8 @@ auto dual_concat_right(std::string init, Args... args) {
 
 int main(int argc, char *argv[])
 {
-    auto result1 = concat_left("Hello", " ", "World", std::string("!"));
-    auto result2 = concat_right(std::string("Hello"), " ", "World", "!");
+    auto result1 = concat_left(std::string("Hello"), " ", "World", "!");
+    auto result2 = concat_right("Hello", " ", "World", std::string("!"));
     auto result3 = dual_sum_left("Hello", " ", "World", "!");
     auto result4 = dual_concat_right("!", "Hello", " ", "World");
 
@@ -630,7 +630,7 @@ namespace MyNamespace {
     }
 
     std::ostream& operator<<(std::ostream& os, const demo& obj) {
-        std::cout<< "obj demo" << std::endl;
+        os << "obj demo" << std::endl;
         return os;
     }
 }
@@ -685,7 +685,7 @@ C++中，函数模板与同名的非模板函数重载时，应遵循下列调�
 - 寻找一个参数完全匹配的函数，若找到就调用它。若参数完全匹配的函数多于一个，则这个调用是一个错误的调用。
 - 寻找一个函数模板，若找到就将其实例化生成一个匹配的模板函数并调用它。
 - 若上面两条都失败，则使用函数重载的方法，通过类型转换产生参数匹配，若找到就调用它。
-- 若上面三条都失败，还没有找都匹配的函数，则这个调用是一个错误的调用。
+- 若上面三条都失败，还没有找到匹配的函数，则这个调用是一个错误的调用。
 
 具体示例如下所示：
 
@@ -764,12 +764,12 @@ class demo {
 };
 
 // 1.cpp
-// 显示实例化demo<int>
+// 显式实例化demo<int>
 #include ".hpp"
 template class demo<int>;
 
-// 1.cpp
-// 显示实例化demo<int>
+// 2.cpp
+// 声明使用其他编译单元已显式实例化的版本，避免重复实例化
 #include ".hpp"
 extern template class demo<int>;
 ```
@@ -809,35 +809,26 @@ int main(int argc, char* argv[]) {
 #include <iostream>
 
 // 辅助模板，用于判断是否为素数
-template <int N, int Divisor = 2>
+// Stop 为 true 时（Divisor*Divisor > N）停止递归，递归深度约为 √N
+template <int N, int Divisor = 2, bool Stop = (Divisor * Divisor > N)>
 struct IsPrime {
-    static constexpr bool value = (N % Divisor != 0) && IsPrime<N, Divisor + 1>::value;
+    static constexpr bool value =
+        (N % Divisor == 0) ? false : IsPrime<N, Divisor + 1>::value;
 };
 
-// 特化版本，终止递归
-template <int N>
-struct IsPrime<N, N> {
-    static constexpr bool value = true;
-};
-
-// 处理 N 小于 2 的情况
-template <>
-struct IsPrime<0> {
-    static constexpr bool value = false;
-};
-
-template <>
-struct IsPrime<1> {
-    static constexpr bool value = false;
+// 终止版本：能走到这里说明 N 没有被 2..√N 整除
+template <int N, int Divisor>
+struct IsPrime<N, Divisor, true> {
+    static constexpr bool value = (N >= 2);
 };
 
 int main(int argc, char* argv[]) 
 {
-    // 计算值被递归次数限制，-ftemplate-depth=
-    constexpr bool isPrime7 = IsPrime<556>::value;
+    // Divisor 只需递增到 √N 即可终止，避免深层递归触发 -ftemplate-depth 限制
+    constexpr bool isPrime7 = IsPrime<557>::value;
     constexpr bool isPrime8 = IsPrime<999>::value;
     
-    std::cout << "556 是素数: " << std::boolalpha << isPrime7 << std::endl;
+    std::cout << "557 是素数: " << std::boolalpha << isPrime7 << std::endl;
     std::cout << "999 是素数: " << isPrime8 << std::endl;
     return 0;
 }

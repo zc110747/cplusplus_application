@@ -4,7 +4,7 @@ C++提供了几种类型转换操作符，用于在不同类型之间进行转�
 
 - [RTTI](#rtti)
 - [隐式类型转换](#type_conversion)
-- [显示转换标识符](#explicit)
+- [显式转换标识符](#explicit)
 - [dynamic_cast](#dynamic_cast)
 - [static_cast](#static_cast)
 - [const_cast](#const_cast)
@@ -12,11 +12,11 @@ C++提供了几种类型转换操作符，用于在不同类型之间进行转�
 
 ## rtti
 
-RTTI（Run-Time Type Identification）是C++中的一种机制，用于在运行时获取对象的类型信息。RTTI主要通过typeid操作符和dynamic_cast操作符来实现。这里
+RTTI（Run-Time Type Identification）是C++中的一种机制，用于在运行时获取对象的类型信息。RTTI主要通过typeid操作符和dynamic_cast操作符来实现。
 
 ### typeid
 
-typeid是一个操作符，位于`<typeinfo>`头文件中，用于获取对象的类型信息。它返回一个std::type_info对象，该对象包含了对象的类型信息。typeid可以用于获取对象的类型名称、比较两个对象的类型是否相同等。其中std::type_info的格式如下所示。
+typeid是一个运算符，对表达式或类型名求值后返回std::type_info对象，该对象包含类型信息（std::type_info定义在`<typeinfo>`头文件中）。typeid可以用于获取对象的类型名称、比较两个对象的类型是否相同等。其中std::type_info的格式如下所示。
 
 typeinfo参考网址：<https://en.cppreference.com/w/cpp/header/typeinfo>
 
@@ -102,7 +102,7 @@ typeindex支持的方法如下。
 
 | 方法 | 描述 |
 | --- | --- |
-| opeator= | 赋值函数 |
+| operator= | 赋值函数 |
 | operator== | 比较两个typeindex对象是否相等 |
 | operator< | 比较两个typeindex对象是否小于 |
 | operator> | 比较两个typeindex对象是否大于 |
@@ -160,14 +160,14 @@ int main(int argc, char *argv[])
 
 类型转换是C++中比较复杂，其有一套隐藏的转换机制，被称为隐式转换。隐式转换是指在不需要显式类型转换操作符的情况下，编译器自动将一种类型的值转换为另一种类型的值。常见的隐式转换如下所示。
 
-- 基本算术类型的转
+- 基本算术类型的转换
   - 整型提升（如 char 或 short 提升为 int）。
   - 浮点数到整数的转换（例如，double 到 int）。
   - 整数到更大范围整数的转换（例如，int 到 long）
 - 派生类到基类的转换：在多态和继承中，派生类对象可以被当作基类对象使用。
 - 标准转换
   - 将bool转换为int（true 转换为 1，false 转换为 0）。
-  - 将void*转换为其他指针类型（需要谨慎使用）。
+  - 将任意对象指针转换为void*（注意：void* 转回具体指针类型需要显式转换，C++ 不提供该方向的隐式转换）。
 
 具体示例如下所示。
 
@@ -215,7 +215,7 @@ int main(int argc, char *argv[])
 
 ## explicit
 
-对于类来说，支持通过隐式类型转换的“自动性”让程序员免于层层构造类型，不过这也会隐藏一些错误。再类的构造函数中，使用explicit关键字可以防止隐式类型转换。其格式如下所示。
+对于类来说，隐式类型转换的“自动性”让程序员免于层层构造类型，不过这也会隐藏一些错误。在类的构造函数中，使用explicit关键字可以防止隐式类型转换（C++11起explicit也可用于转换函数）。其格式如下所示。
 
 ```cpp
 // explicit 关键字用于修饰构造函数，防止隐式类型转换
@@ -319,10 +319,10 @@ static_cast是类型转换操作符，用于在编译时进行类型转换。
   - 向上转型：将派生类指针或引用转换为基类指针或引用。这是安全的，因为派生类对象包含了基类的所有成员。
   - 向下转型：将基类指针或引用转换为派生类指针或引用。这是不安全的，因为基类对象可能不包含派生类的所有成员。在这种情况下，static_cast 不会进行运行时检查，因此可能会导致未定义行为。
 3. 将枚举类型转换为整数类型：例如，将枚举值转换为对应的整数值。
-4. 将指针或引用转换为void类型：这在需要传递通用指针或引用时很有用。
-5. 将void类型转换为指针或引用：这在需要从通用指针或引用中恢复具体类型时很有用。
+4. 将对象指针转换为void*：这在需要传递通用指针时很有用。
+5. 将void*转换为对象指针：这在需要从通用指针中恢复具体类型时很有用。
 
-可以看到static_cast类似隐式转换的功能，但是static_cast更安全，因为它在编译时进行类型检查，而隐式转换并不进行检查，在运行时出错将很难分析发现。
+可以看到static_cast类似隐式转换的功能，但更明确，且受编译器检查：它不能去除const/volatile限定，也不能在不相关的指针类型之间转换。不过static_cast的向下转型不做运行时检查，需要程序员自行保证类型正确。
 
 ```cpp
 #include <iostream>
@@ -374,6 +374,8 @@ int main(int argc, char *argv[])
 1. 将const指针或引用转换为非const指针或引用：这在需要将const指针传递给非const实参函数时非常有用。
 2. 将volatile指针或引用转换为非volatile指针或引用：这在需要将volatile指针传递给非volatile实参函数时非常有用。
 
+注意：如果对象本身被定义为const，通过const_cast去掉const后写入它属于未定义行为；const_cast只能用于原本并非const、只是通过const引用/指针访问的对象。
+
 ```cpp
 #include <iostream>
 
@@ -404,7 +406,7 @@ int main(int argc, char *argv[])
 
 ## reinterpret_cast
 
-类型转换操作符，用于在编译时进行任意类型的转换。
+类型转换操作符，用于在编译时对不相关类型做低层转换（按位重新解释对象）。主要转换情况：
 
 1. 将指针或引用转换为不同类型的指针或引用：这在需要将一种类型的指针或引用转换为另一种类型的指针或引用时非常有用。
 2. 将整数类型转换为指针类型：这在需要将整数类型的值解释为指针时非常有用。
@@ -435,7 +437,7 @@ int main(int argc, char *argv[])
     struct B { int y; };
     
     A a{10};
-    B* pB = reinterpret_cast<B*>(&a);
+    B* pB = reinterpret_cast<B*>(&a); // 仅为演示；通过 B* 访问 A 对象属于未定义行为
     std::cout << "B.y = " << pB->y << std::endl;
 
     // 4. 函数指针转换

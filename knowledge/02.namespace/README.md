@@ -25,10 +25,10 @@ namespace_name::function_name();
 namespace_name::ClassName object_name;
 ```
 
-使用using关键字可以控制命名空间的访问权限，有两种形式：
+使用using关键字可以把命名空间中的成员引入当前作用域，有两种形式：
 
-1. using namespace namespace_name;：导入整个命名空间，使得该命名空间中的所有成员都可以直接使用，无需加上命名空间前缀。
-2. using namespace_name::member_name;：只导入命名空间中的特定成员，该成员可以直接使用，无需加上命名空间前缀。
+1. using namespace 命名空间名;：导入整个命名空间，使得该命名空间中的所有成员都可以直接使用，无需加上命名空间前缀。
+2. using 命名空间名::成员名;：只导入命名空间中的特定成员，该成员可以直接使用，无需加上命名空间前缀（using 声明不会改变成员的访问权限）。
 
 ## nested_namespace
 
@@ -75,7 +75,7 @@ int main(int argc, char *argv[])
 
 ## inline_namespace
 
-内联命名空间是指在C++17及以上版本中，可以使用inline关键字来定义一个内联命名空间；访问内联命名空间中的成员时，可以使用嵌套的方式，也可以直接使用外层命名空间的名字。其格式如下所示。
+内联命名空间是指在C++11及以上版本中，可以使用inline关键字来定义一个内联命名空间；访问内联命名空间中的成员时，可以使用嵌套的方式，也可以直接使用外层命名空间的名字。其格式如下所示。
 
 ```cpp
 namespace <namespace_name> {

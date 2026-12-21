@@ -34,7 +34,7 @@
 | | valarray | ✅ | 07.std |
 | | fstream | ✅ | 07.std/stream |
 | | iterator | ✅ | 06.stl |
-| | numeric | ✅ | 06.stl/algorithm |
+| | numeric | ✅ | 06.stl |
 | | stdexcept | ✅ | 08.exception |
 | | vector | ✅ | 06.stl |
 | | functional | ✅ | 07.std |
@@ -59,7 +59,7 @@
 | | tuple | ✅ | 07.std |
 | | unordered_set | ✅ | 06.stl |
 | **C++14 add** | | | |
-| | shared_mutex | ✅ | 12.thread_coroutine |
+| | shared_timed_mutex | ✅ | 12.thread_coroutine |
 | **C++17 add** | | | |
 | | any | ✅ | 07.std |
 | | execution | ✅ | 12.thread_coroutine |
@@ -69,6 +69,7 @@
 | | charconv | ✅ | 07.std |
 | | filesystem | ✅ | 07.std |
 | | optional | ✅ | 07.std |
+| | shared_mutex | ✅ | 12.thread_coroutine |
 | **C++20 add** | | | |
 | | barrier | ✅ | 12.thread_coroutine |
 | | concepts | ✅ | 14.cpp_new_feature |
@@ -95,7 +96,7 @@
 | | generator | ✅ | 14.cpp_new_feature |
 | | print | ✅ | 14.cpp_new_feature |
 | | stacktrace | ✅ | 14.cpp_new_feature |
-| **C++26add** | | | |
+| **C++26 add** | | | |
 | | contracts | 暂无计划 | 14.cpp_new_feature |
 | | hazard_pointer | 暂无计划 | 14.cpp_new_feature |
 | | inplace_vector | 暂无计划 | 14.cpp_new_feature |
@@ -130,7 +131,7 @@
 | 3.1 继承构造函数 | ✅ | 04.class |
 | 3.2 委托构造函数 | ✅ | 04.class |
 | 3.3 右值引用：移动语义和完美转发 | ✅ | 03.reference |
-| 3.4 显示转换操作符 | ✅ | 11.type_conversion |
+| 3.4 显式转换操作符 | ✅ | 11.type_conversion |
 | 3.5 初始化列表 | ✅ | 04.class |
 | 3.6 POD类型 | ✅ | 09.layout |
 | 3.7 非受限联合体 | ✅ | 04.class |
@@ -140,7 +141,7 @@
 | 3.11 一般化的SFINAE规则 | ✅ | 05.template |
 | 4.1 右尖括号>的改进 | ✅ | 05.template |
 | 4.2 auto类型推导 | ✅ | 13.modern_cpp/auto |
-| 4.3 decltype | ✅ | 13.modern_cpp/decltype |
+| 4.3 decltype | ✅ | 13.modern_cpp/auto |
 | 4.4 追踪返回类型 | ✅ | 13.modern_cpp/auto |
 | 4.5 基于范围的for循环 | ✅ | 13.modern_cpp/extend |
 | 5.1 强枚举类型 | ✅ | 04.class |

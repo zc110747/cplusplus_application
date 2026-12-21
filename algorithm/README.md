@@ -20,9 +20,9 @@
 
 ```bash
 cd algorithm
-make          # 产物：../executables/ModernCpp
+make          # 产物：../executables/algorithm
 make ex       # 构建并直接运行
-make clean    # 只清理 .o
+make clean    # 清理 .o 与产物
 ```
 
 ## 说明

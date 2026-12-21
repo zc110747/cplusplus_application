@@ -28,7 +28,7 @@
 - int，整型，不小于2字节
 - float，单精度浮点类型，一般长度4字节
 - double，双精度浮点类型，一般长度8字节
-- long double, 双精度长浮点型，一般长度为16字节
+- long double, 扩展精度浮点型，x86-64 上一般长度为16字节（MSVC 上为8字节）
 
 修饰符:
 
@@ -39,16 +39,14 @@
 
 扩展类型:
 
-- chart8_t, C++20支持，8位字符类型，长度1字节
+- char8_t, C++20支持，8位无符号字符类型（UTF-8 码元），长度1字节
 - char16_t, 16位字符类型，长度2字节
 - char32_t, 32位字符类型，长度4字节
 - bool, 布尔类型，长度1字节
 - void, 空类型，长度0字节
 - wchar_t, 宽字符类型，长度2字节
-- size_t, 存储大小类型，长度为sizeof(size_t)字节，unsigned int(可省略)
-- float16_t, 16位浮点类型，长度2字节
-- float32_t, 32位浮点类型，长度4字节
-- float64_t, 64位浮点类型，长度8字节
+- size_t, 存储大小类型，是 sizeof 运算符返回的无符号整数类型，长度一般同指针（64 位平台为8字节）
+- float16_t、float32_t、float64_t、float128_t、bfloat16_t, C++23 <stdfloat> 提供的定宽浮点类型（命名空间 std）
 
 类型后缀：
 
@@ -58,8 +56,7 @@
 - ll : 长长整型，long long类型。
 - ull : 无符号长长整型，unsigned long long类型。
 - f: 单精度浮点类型，float类型。
-- f32: 32位浮点类型，float类型。
-- f64: 64位浮点类型，double类型。
+- f16 / f32 / f64 / f128 / bf16: 对应 std::float16_t / std::float32_t / std::float64_t / std::float128_t / std::bfloat16_t 的字面量后缀（C++23），如 0.1f32。
 
 隐式整型转换。
 
@@ -103,7 +100,7 @@ int main(int argc, const char *argv[])
 
 ### array
 
-数组是一组相同类型的元素，存储在一起，元素个数固定，元素类型固定，元素类型和数组类型一致。
+数组是一组相同类型的元素，存储在一起，元素个数在定义时固定，元素类型固定。
 
 可通过sizeof运算符获取数组的长度，单位为字节。另外还支持多维数组，例如`int a[2][3]`表示一个2行3列的整型数组。
 
@@ -144,9 +141,9 @@ int main(int argc, const char *argv[])
 
 ### pointer
 
-指针是一种数据类型，它保存一个内存地址，指针类型和被保存的地址类型一致。可以使用&运算符获取指针指向的内存地址，使用*运算符获取指针指向的值。另外对于指针可以使用C语言中的malloc，free来分配和释放内存，也可以使用C++中的new，delete/new，delete[]来分配和释放内存。
+指针是一种数据类型，它保存一个内存地址。可以使用&运算符获取变量的地址，使用*运算符解引用指针、获取其指向的值。另外对于指针可以使用C语言中的malloc，free来分配和释放内存，也可以使用C++中的new，delete/new[]，delete[]来分配和释放内存。
 
-另外pointer也可以使用sizeof运算符获取指针的长度，这个是指针占用的地址，而非指针指向的内存地址或类型的长度，与平台以及使用的编译环境相关。一般32位平台为4字节，64位平台根据编译选项不同，可以为4字节或8字节。
+另外pointer也可以使用sizeof运算符获取指针变量自身的长度（即地址宽度），而非指针指向的内存大小或类型的长度，与平台以及使用的编译环境相关。一般32位平台为4字节，64位平台根据编译选项不同，可以为4字节或8字节。
 
 具体示例如下：
 
@@ -202,7 +199,7 @@ int main(int argc, const char *argv[])
 
 ### struct
 
-结构体是一种数据类型，它保存一组变量，变量存储在一起，元素个数可变，元素类型可变，元素类型和结构体类型一致。在C++中，结构体的功能和类非常相似，但结构体和类之间有如下区别：
+结构体是一种数据类型，它把一组变量组合在一起，成员个数与类型在定义时确定。在C++中，结构体的功能和类非常相似，但结构体和类之间有如下区别：
 
 - 结构体默认所有成员都是public的，而类是private的。
 - 结构体默认继承的访问权限也是public的，而类是private的。
@@ -267,14 +264,22 @@ int main(int argc, const char *argv[])
 
 ### union
 
-联合体是一种数据类型，它保存一组变量，变量存储在一起，元素个数可变，元素类型可变，元素类型和联合体类型一致。
+联合体是一种数据类型，它在同一块存储空间里存放不同类型的成员，任一时刻通常只使用其中一个成员。
 
-联合体中的所有变量共享同一块内存空间，因此联合体的大小等于其最大的成员的大小。联合体内部的变量默认访问权限和结构体默认访问权限一致，都是public。
+联合体中的所有变量共享同一块内存空间，因此联合体的大小不小于其最大成员的大小，并按该成员的对齐要求对齐。联合体内部的变量默认访问权限和结构体默认访问权限一致，都是public。
 
 具体示例如下所示。
 
 ```cpp
 #include <iostream>
+#include <cstdint>
+
+union union_type
+{
+    int a1;
+    short a2;
+    float f1;
+};
 
 union union_struct
 {
@@ -318,7 +323,7 @@ int main(int argc, const char *argv[])
     std::cout << "u2.bits.a3_: 0x" << u2.bits.a3_ << std::endl;
     std::cout << "u2.bits.def_: 0x" << u2.bits.def_ << std::endl;
     return 0;
-};
+}
 ```
 
 ### enum
@@ -372,8 +377,8 @@ int main(int argc, const char *argv[])
 | %o | 八进制整型 | int |
 | %c | 字符类型 | char |
 | %s | 字符串类型 | char * |
-| %f | 浮点型,十进制计算型 | float/double |
-| %lf | 长浮点型,十进制计算型 | float/double |
+| %f | 十进制小数浮点型，printf 中实参为 double（float 会提升为 double） | float/double |
+| %lf | printf 中与 %f 等价；scanf 中用于读取 double（%f 读取 float） | double |
 | %e/E | 科学计数法输出的浮点型 | float/double |
 | %% | 打印一个百分号 | - |
 | %p | 打印一个指针 | - |
@@ -392,9 +397,9 @@ int main(int argc, const char *argv[])
 
 计算机按照存储地址分为栈，堆，自由存储区，全局/静态存储区和常量存储区。
 
-1. 栈，由编译器自动管理得，用于存储局部变量和函数参数的地址。
-2. 堆，由new，new[]申请的，由用户管理的地址，需要通过手动调用delete，delete[]释放。
-3. 自由存储区(动态存储区)，由malloc申请的内存块，和堆使用方法一致，需要手动free释放。
+1. 栈，由编译器自动管理的，用于存储局部变量和函数参数等。
+2. 堆（heap），由 malloc/free 管理的动态内存区域。
+3. 自由存储区（free store），C++ 中由 new/delete 管理的动态内存区域，标准允许其与堆是同一块区域。
 4. 全局/静态存储区，全局变量或者静态的局部变量，C中分为初始化(RW)和未初始化(ZI)区域，C++则占用同一块区域。
 5. 常量存储区，定义为只读的数据存储区，一般不允许修改。
 
@@ -432,14 +437,16 @@ int main(int argc, const char *argv[])
   - feupdateenv: 更新当前浮点环境
   - fetestexcept: 测试浮点异常标志
 - **#include \<cfloat\>** 定义浮点判断的一些宏定义
-- **#include \<cinttypes\>** 标准库中定义的一种整数类型，系统支持的最大宽度的有符号整数类型
+- **#include \<cinttypes\>** 定宽整数类型与格式宏（配合 <cstdint> 使用）
+  - intmax_t / uintmax_t - 系统支持的最大宽度有符号/无符号整数类型
+  - PRId64 / PRIu32 等 - 供 printf/scanf 使用的格式字符串宏
   - imaxabs - 获取取绝对值的intmax_t类型
   - imaxdiv - 获取商的imaxdiv_t类型
   - strtoimax - 字符串转换成intmax_t类型
   - strtoumax - 字符串转换成无符号intmax_t类型
-  - wcstoimax - 字符串转换成intmax_t类型
-  - wcstoumax - 字符串转换成无符号intmax_t类型
-- **#include \<ciso646\>** 运算符重定义
+  - wcstoimax - 宽字符字符串转换成intmax_t类型
+  - wcstoumax - 宽字符字符串转换成无符号intmax_t类型
+- **#include \<ciso646\>** 兼容 C 的替代运算符拼写（and/or/not 等）；C++ 中这些是关键字，该头文件在 C++17 弃用、C++20 移除，需要特性测试宏时改用 <version>
 - **#include \<climits\>** 获取系统支持的最大宽度的整数类型
   - INT_MAX - 最大的有符号整数
   - INT_MIN - 最小的有符号整数
@@ -453,7 +460,7 @@ int main(int argc, const char *argv[])
   - 指数和对数函数：exp，frexp, ldexp，log, log10, modf, exp2，expm1，ilogb，log1p，log2，logb，scalbln，scalbn
   - 幂函数：pow，sqrt，cbrt, hypot
   - 误差函数：erf, erfc, lgamma, tgamma
-  - 圆周函数: ceil, floor, fmod，trunc，round，lround，llround，rint，lrint，llrint，nearbyint，remainder，remquo
+  - 取整与舍入函数: ceil, floor, trunc，round，lround，llround，rint，lrint，llrint，nearbyint，fmod，remainder，remquo
   - 浮点处理函数： copysign, nan, nextafter, nexttoward
   - 最大最小函数：fdim, fmax, fmin
   - 其它函数：fabs，abs，fma
@@ -471,13 +478,13 @@ int main(int argc, const char *argv[])
   - va_end - 结束可变参数列表
   - va_copy - 复制可变参数列表
 - **#include \<cstddef\>** 获取标准类型定义
-  - std::byte是C++17引入的标准库类型，于表示最小的可寻址内存单元，也就是字节。它是一个枚举类型，用于更安全、更明确地处理字节数据。
+  - std::byte是C++17引入的标准库类型，用于表示最小的可寻址内存单元，也就是字节。它是一个枚举类型（enum class），用于更安全、更明确地处理字节数据。
 - **#include \<cstdint\>** 获取标准整数类型定义
 - **#include \<cstdio\>** 输入输出处理
   - 文件处理: remove，rename，tmpfile，tmpnam
   - 文件访问：fclose，fflush，fopen，freopen，setbuf，setvbuf
   - 格式化输入输出：fprintf，fscanf，printf，scanf，snprintf，sprintf，sscanf，vfprintf，vfscanf，vprintf，vscanf，vsnprintf，vsprintf，vsscanf
-  - 字符输入输出: fgetc，fgets，fputc，fputs，getc，getchar，gets，putc，putchar，puts，ungetc
+  - 字符输入输出: fgetc，fgets，fputc，fputs，getc，getchar，putc，putchar，puts，ungetc（gets 因缓冲区溢出风险已在 C11 移除、C++14 弃用）
   - 直接输入输出: fread，fwrite
   - 文件位置：fgetpos，fseek，ftell，rewind
   - 异常处理：clearerr，feof，ferror，perror
@@ -485,10 +492,12 @@ int main(int argc, const char *argv[])
   - 类型转换: atof，atoi，atol，atoll，strtod，strtof，strtold, strtoll, strtoul, strtoull
   - 随机数: rand, srand
   - 内存申请: calloc, free, malloc, realloc
-  - 环境变量: abort，exit，getenv，system，qsort
+  - 进程控制: abort，exit，atexit，quick_exit，system
+  - 环境变量: getenv
+  - 查找与排序: qsort，bsearch
   - 运算方法: abs，div，labs，ldiv，llabs，lldiv
 - **#include \<cstring\>** 包含字符串处理的一些函数
-  - 字符串处理: strlen，strncat，strcmp，strncmp，strcpy，strncpy，strchr，sprintf，sscanf
+  - 字符串处理: strlen，strcat，strncat，strcmp，strncmp，strcpy，strncpy，strchr，strrchr，strstr，strspn，strcspn，strtok，strerror
 
 ## cpp_extend
 
@@ -496,7 +505,7 @@ int main(int argc, const char *argv[])
 
 C++函数和C99标准类似，但有额外的功能支持，具体说明如下所示。
 
-- 和C语言类型，包含函数声明、函数定义和函数调用，与C语言基本一致。
+- 和C语言相同，包含函数声明、函数定义和函数调用，与C语言基本一致。
 - 对于C++函数来说，支持函数重载，即可以定义多个函数，函数名相同但参数不同。
 - 在C++中，函数的默认参数允许你为函数的一个或多个参数提供默认值。当调用该函数时，如果没有为这些参数提供值，那么将使用默认值。
 
@@ -556,19 +565,19 @@ int global(add)(int a, int b)
 
 `#undef`：取消定义的参数，避免重定义问题。
 
-`#error，#warning`：用于用户自定义的告警信息，配合#if，#ifdef使用，可以限制错误的预定义配置。
+`#error，#warning`：用于用户自定义的诊断信息，配合#if，#ifdef使用，可以限制错误的预定义配置（#error 为标准预处理指令，#warning 为 GCC 扩展、C23 起标准化）。
 
 `#pragma`：带参数的预定义处理，常见的`#pragma pack(1)`, 不过使用后会导致后续的整个文件都以设置的字节对齐，配合push和pop可以解决这种问题，代码如下。
 
 ```cpp
-#pragma pack(push)
-#pragma pack(1)
+#include <cstdio>
+#pragma pack(push, 1)
 struct TestA
 {
    char i;
    int b;
-}A;
-#pragma pack(pop); //注意要调用pop，否则会导致后续文件都以pack定义值对齐，执行不符合预期
+} A;
+#pragma pack(pop) //注意要调用pop，否则后续定义都会沿用pack(1)的对齐值
 ```
 
 等同于
@@ -600,22 +609,22 @@ struct TestA
 | `__LONG_MAX__` | 最大的有符号长整数 |
 | `__LONG_MIN__` | 最小的有符号长整数 |
 | `__ULONG_MAX__` | 最大的无符号长整数 |
-| `__has_include__` | 检查是否包含头文件, C++17支持 |
-| `__has_feature__` | 检查是否支持某个特性 |
-| `__has_extension__` | 检查是否支持某个扩展 |
-| `__has_builtin__` | 检查是否支持某个内建函数 |
-| `__has_attribute__` | 检查是否支持某个属性 |
+| `__has_include` | 检查是否存在可包含的头文件, C++17支持（C23 起 C 也支持） |
+| `__has_feature` | Clang 扩展：检查是否支持某个语言特性 |
+| `__has_extension` | Clang 扩展：检查是否支持某个扩展 |
+| `__has_builtin` | GCC/Clang 扩展：检查是否支持某个内建函数 |
+| `__has_attribute` | GCC/Clang 扩展：检查是否支持某个属性 |
 
-- `__Pragma`
+- `_Pragma`
 
-`__Pragma`操作符是C++11引入的，用于在编译时执行一些操作，其格式如下所示。
+`_Pragma`操作符是C99/C++11引入的，作用于 `#pragma` 相同的预处理指令，但可以写在宏定义中，其格式如下所示。
 
 ```cpp
 // 语法
-__Pragma(字符串字面量)
+_Pragma(字符串字面量)
 ```
 
-目前主要实现的有`__Pragma("once")`，等同于`#pragma once`, 用于防止头文件被重复包含。
+目前主要实现的有`_Pragma("once")`，等同于`#pragma once`, 用于防止头文件被重复包含。
 
 - `__VA_ARGS__`
 
@@ -628,13 +637,13 @@ __Pragma(字符串字面量)
 #define ERR(...) do { \
                     fprintf(stderr, "%s:%d: ", __FILE__, __LINE__); \
                     fprintf(stderr, __VA_ARGS__); \
-                    fprintf(stderr, "\n");
+                    fprintf(stderr, "\n"); \
                 } while (0)
 ```
 
 ### limits
 
-limits头文件定义了C++标准库中各种类型的最大和最小值。
+limits头文件通过 std::numeric_limits 定义了C++标准库中各种算术类型的范围和特性（最大/最小值、精度、指数范围等）。
 
 limits参考网址: <https://en.cppreference.com/w/cpp/types/numeric_limits.html>。
 
@@ -647,12 +656,12 @@ limits参考网址: <https://en.cppreference.com/w/cpp/types/numeric_limits.html
 | is_integer | 是否为整数类型 |
 | is_exact | 是否为精确类型 |
 | has_infinity | 是否有无限大 |
-| has_quiet_NaN | 是否有quite的NaN值 |
+| has_quiet_NaN | 是否有quiet（安静）的NaN值 |
 | has_signaling_NaN | 是否有signaling的NaN值 |
 | has_denorm | 是否有非正规数 |
 | has_denorm_loss | 是否有非正规数损失 |
 | round_style | 四舍五入样式 |
-| is_iec559 | 是否为IEC 599/IEEE 754浮点数 |
+| is_iec559 | 是否为IEC 559/IEEE 754浮点数 |
 | is_bounded | 是否为有界类型 |
 | is_modulo | 是否为模运算类型 |
 | digits | 二进制位数 |
@@ -665,13 +674,13 @@ limits参考网址: <https://en.cppreference.com/w/cpp/types/numeric_limits.html
 | max_exponent10 | 最大的10进制指数 |
 | traps | 是否为陷阱类型 |
 | tinyness_before | 是否在四舍五入之前检测非正规数损失 |
-| min | 返回类型T的最小负值 |
-| lowest | 返回类型T的最小负值（对于有符号类型）或最大负值（对于无符号类型） |
-| max | 返回类型T的最大正值 |
-| epsilon | 类型T的最小正值 |
+| min | 返回类型T的最小有限值（浮点类型为最小正规格化值） |
+| lowest | 返回类型T的最小有限值（有符号类型为最小负值，无符号类型为0） |
+| max | 返回类型T的最大有限值 |
+| epsilon | 1 与大于 1 的最小可表示值之差（舍入误差上界） |
 | round_error | 四舍五入误差 |
 | infinity | 类型T的无限大 |
-| quiet_NaN | 返回类型T的quite的NaN值 |
+| quiet_NaN | 返回类型T的quiet（安静）的NaN值 |
 | signaling_NaN | 返回类型T的signaling的NaN值 |
 | denorm_min | 类型T的非正规数最小值 |
 
@@ -726,13 +735,13 @@ numbers参考网址：<https://en.cppreference.com/w/cpp/header/numbers.html>
 | 常量 | 描述 |
 | --- | --- |
 | e | 指数e的值 |
-| log2e | 底数2对e的对数 |
-| log10e | 底数2对10的对数 |
+| log2e | 以2为底e的对数（log2(e)） |
+| log10e | 以10为底e的对数（log10(e)） |
 | pi | 圆周率π的值 |
 | inv_pi | 圆周率pi的倒数 |
-| inv_sqrtpi | 圆周率pi的倒数开方 |
-| ln2 | 底数e对2的对数 |
-| ln10 | 底数e对10的对数 |
+| inv_sqrtpi | 圆周率平方根的倒数（1/√π） |
+| ln2 | 以e为底2的对数（ln2） |
+| ln10 | 以e为底10的对数（ln10） |
 | sqrt2 | 根号2的值 |
 | sqrt3 | 根号3的值 |
 | inv_sqrt3 | 根号3的倒数 |
@@ -808,11 +817,11 @@ int main(int argc, char const *argv[])
 
 ### version
 
-version是C++20引入的一个命名空间，用于提供一些常用的数学常量。它包含了一些常用的版本号常量，例如C++20的版本号为202002L。
+version是C++20引入的头文件，用于定义各库特性的功能测试宏（feature-test macros），如`__cpp_lib_any`、`__cpp_lib_ranges`等，根据宏的值可以判断标准库是否支持某特性及对应版本。
 
 version参考网址: <https://en.cppreference.com/w/cpp/header/version.html>。
 
-其内部通过包含`<ciso646>`定义了大量了C++特征宏常量，例如__cpp_strong_enums、__cpp_ranges等。
+在 C++20 之前，这些宏分散在各标准头文件中；C++20 起由 <version> 统一提供（替代了已移除的 <ciso646>）。
 
 这里以C++20为例，展示列表如下地址: <https://en.cppreference.com/w/cpp/utility/feature_test.html>。这里展示下关键的已经支持的宏常量。
 

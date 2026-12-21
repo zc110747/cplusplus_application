@@ -65,7 +65,7 @@ std::any参考网址: <https://en.cppreference.com/w/cpp/utility/any.html>
 
 另外，std::any支持一些函数用于创建、访问对象，具体如下所示。
 
-1. std::in_place_type是C++17标准库中引入的一个类型，用于在std::any中存储值时指定值的类型。
+1. std::in_place_type是C++17标准库中引入的标签对象（类型为std::in_place_type_t<T>），用于在std::any中存储值时指定值的类型。
 2. std::make_any是C++17标准库中引入的一个函数模板，用于创建一个std::any对象，并使用给定的参数构造一个值。
 3. std::any_cast是C++17标准库中引入的一个函数模板，用于从std::any中提取值，并将其转换为指定的类型。如果类型不匹配，会抛出std::bad_any_cast异常。
 
@@ -102,7 +102,7 @@ int main(int argc, char const *argv[])
 
 ## bit
 
-bit是C++20标准库中引入的一个类模板，用于表示固定大小的位序列。它提供了一种方便的方式来处理二进制数据，例如位操作、位计数、位测试等。
+bit是C++20标准库中引入的一个头文件，定义了与位操作相关的函数和类型，如std::bit_cast、std::popcount、std::has_single_bit、std::endian等。
 
 bit参考网址: <https://en.cppreference.com/w/cpp/header/bit.html>。
 
@@ -126,6 +126,7 @@ bit参考网址: <https://en.cppreference.com/w/cpp/header/bit.html>。
 
 ```cpp
 #include <bit>
+#include <bitset>
 #include <iostream>
 
 int main(int argc, char const *argv[])
@@ -232,7 +233,7 @@ int main(int argc, char const *argv[])
 
 ## charconv
 
-std::charconv是C++20引入的一个类模板，用于在不同类型之间进行字符级别的转换。
+charconv是C++17引入的数值与字符序列转换头文件，提供std::to_chars/std::from_chars，支持整型和浮点型在编译/运行期与字符序列之间的转换。
 
 它提供了一种类型安全的方式来将字符序列转换为数值类型，或将数值类型转换为字符序列。
 
@@ -967,7 +968,7 @@ int main()
 
 ## memory_resource
 
-std::memory_resource是C++23引入的一个类模板，用于管理内存资源。
+std::memory_resource是C++17引入的抽象基类，用于统一内存资源的分配与释放接口（命名空间std::pmr）。
 
 它提供了一种类型安全的方式来分配和释放内存，避免了传统的new和delete操作符可能带来的未定义行为。
 
@@ -1126,6 +1127,9 @@ std::optional成员函数如下所示。
 具体示例如下所示。
 
 ```cpp
+#include <iostream>
+#include <optional>
+
 std::optional<int> find_value(int value)
 {
     if (value == 46) {
@@ -1304,8 +1308,8 @@ int main(int argc, char const *argv[])
     std::mt19937 gen(rd());
 
     std::cout << "gen: " << gen() << std::endl;
-    std::cout << "gen.min: " << gen().min() << std::endl;
-    std::cout << "gen.max: " << gen().max() << std::endl;
+    std::cout << "gen.min: " << gen.min() << std::endl;
+    std::cout << "gen.max: " << gen.max() << std::endl;
 
     return 0;
 }
@@ -1544,7 +1548,7 @@ int main() {
 
 ### iostream
 
-iostream全称输入/输出流，主要处理键盘鼠标输入输出，并显示到界面中的功能。对于iostream，其还包含ios、streambuf、istream、ostream的内容，分别用于处理流的状态、缓冲区、输入操作和输出操作。
+iostream全称输入/输出流，是处理标准输入输出的头文件，提供std::cin、std::cout、std::cerr、std::clog等对象。对于iostream，其还包含ios、streambuf、istream、ostream的内容，分别用于处理流的状态、缓冲区、输入操作和输出操作。
 
 相关网址：<https://en.cppreference.com/w/cpp/header/iostream.html>
 
@@ -2754,7 +2758,7 @@ int main(int argc, char const *argv[])
 
 std::visit是C++17标准库中引入的一个函数，用于对std::variant中的值进行操作。它允许你使用一个函数对象来处理std::variant中的值，并返回一个结果。
 
-std::decay_t是C++17标准库中引入的一个类型别名模板，用于将一个类型转换为其非引用类型。它会去除类型的cv限定符和引用，并返回一个非引用类型(可用于在模板中获取原始类型）。
+std::decay_t是C++11引入的类型别名模板，用于去除类型的引用和cv限定符，并将数组、函数类型转换为对应的指针类型（可用于在模板中获取原始类型）。
 
 具体示例如下。
 
