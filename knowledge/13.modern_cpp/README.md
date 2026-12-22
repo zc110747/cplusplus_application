@@ -12,6 +12,7 @@
   - [nullptr](#nullptr)
   - [结构化绑定](#structured_binding)
   - [扩展的for表达式](#for_range)
+  - [inline变量](#inline_var)
 - [lambda](#lambda)
 - [literal](#literal)
   - [law_string](#law_string)
@@ -756,9 +757,9 @@ int main(int argc, char const *argv[])
 
 其中结构体、位域格式结构体、类满足结构化绑定，需要满足只有公有成员变量、且数据成员必须在同一个类或者基类中。对于类元组类型，需要满足以下条件。
 
-1. 需要满足std::tuple_size<T>::value是一个符合语法的表达式，并且该表达式获得的整数值与标识符列表中的别名个数相同。
-2. 类型T还需要保证std::tuple_element<i, T>::type也是一个符合语法的表达式，其中i是小于std::tuple_size<T>::value的整数，表达式代表了类型T中第i个元素的类型。
-3. 类型T必须存在合法的成员函数模板get<i>()或者函数模板get<i>(t)，其中i是小于std::tuple_size<T>::value的整数，t是类型T的实例，get<i>()和get<i>(t)返回的是实例t中第i个元素的值。
+1. 需要满足`std::tuple_size<T>::value`是一个符合语法的表达式，并且该表达式获得的整数值与标识符列表中的别名个数相同。
+2. 类型T还需要保证`std::tuple_element<i, T>::type`也是一个符合语法的表达式，其中i是小于`std::tuple_size<T>::value`的整数，表达式代表了类型T中第i个元素的类型。
+3. 类型T必须存在合法的成员函数模板`get<i>()`或者函数模板`get<i>(t)`，其中i是小于`std::tuple_size<T>::value`的整数，t是类型T的实例，`get<i>()`和`get<i>(t)`返回的是实例t中第i个元素的值。
 
 另外C++20后，只要结构化绑定作用域支持直接访问类中的全部变量即可，不需要全部位公有成员变量；扩展支持场景如友元类、友元函数，继承类访问父类protected成员变量。
 
@@ -991,6 +992,39 @@ int main(int argc, char const *argv[])
         std::cout << i << " ";
     }
     std::cout << std::endl;
+    return 0;
+}
+```
+
+### inline_var
+
+inline 变量在多个翻译单元中访问的是同一个变量（同一个对象、同一个地址）。
+
+具体示例如下所示。
+
+```cpp
+// header.h
+inline int counter = 0;
+
+// a.cpp
+#include "header.h"
+int* addrA() { return &counter; }
+void incA()   { ++counter; }
+
+// b.cpp
+#include "header.h"
+int* addrB() { return &counter; }
+void incB()   { ++counter; }
+
+// main.cpp
+#include "header.h"
+#include <iostream>
+int main() {
+    incA();
+    incB();
+    std::cout << counter << '\n';        // 2
+    std::cout << (addrA() == addrB()) << '\n'; // 1 (true)，同一地址
+
     return 0;
 }
 ```

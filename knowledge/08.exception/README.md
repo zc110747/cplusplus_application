@@ -2,11 +2,11 @@
 
 C++ 异常处理是一种机制，用于在程序运行时处理错误和异常情况。它允许程序在遇到错误时抛出异常，并在适当的地方捕获和处理这些异常，从而避免程序崩溃或产生不可预测的行为。
 
-- [异常处理基本语法](#except_grammer)
+- [异常语法](#except_grammer)
+- [系统定义的异常](#stdexcept)
 - [throw关键字](#throw)
 - [exception](#exception)
 - [noexcept修饰符和noexcept操作符](#noexcept)
-- [系统定义异常](#stdexcept)
 - [用户自定义异常](#user_define_except)
 - [std::expected(c++23)](#expected)
 - [system_error(c++11)](#system_error)
@@ -46,6 +46,116 @@ int main(int argc, char* argv[])
         // 处理 exception
         std::cout << "exception: " << e.what() << std::endl;
     }
+}
+```
+
+函数 try 块（function-try-block）是 C++ 中一种特殊的语法，它将整个函数体（包括构造函数的成员初始化列表）包裹在 try 块中，用于捕获函数执行期间或成员初始化阶段抛出的异常。
+
+其语法形式如下所示。
+
+```cpp
+// 普通函数
+void f() try {
+    // 函数体
+} catch (/* ... */) {
+    // 处理
+}
+
+struct C
+{
+    // 构造函数（可包含初始化列表）
+    C(int x) try : member(x) {
+        // 构造函数体
+    } catch (/* ... */) {
+        // 处理 exception
+    }
+
+    int member;
+};
+```
+
+具体示例如下所示。
+
+```cpp
+#include <iostream>
+
+struct C
+{
+
+    C(int x) try : member(x) {
+        throw std::runtime_error("error occurred");
+    } catch (std::runtime_error& e) {
+        std::cout << "runtime_error: " << e.what() << std::endl;  
+        // 隐式插入throw，外部需要捕获
+    }
+
+    int member;
+};
+
+void func_exp(void) try {
+    throw std::runtime_error("func_exp");
+} catch (std::exception& e) {
+    std::cout << "exception: " << e.what() << std::endl;  
+}
+
+int main(void)
+{
+    try {
+        C c{1};
+    } catch (const std::runtime_error& e) {
+        std::cout << "caught in main: " << e.what() << std::endl;
+    }
+    
+    func_exp();
+    return 0;
+}
+```
+
+## stdexcept
+
+C++中定义了一系列exception类，这些异常类都继承自std::exception类，用于在程序运行时报告错误或异常情况。
+
+其中std::logic_error、std::runtime_error及其派生类（invalid_argument、out_of_range、length_error、overflow_error等）定义在头文件 `<stdexcept>`中。
+
+std::bad_alloc在`<new>`，std::bad_cast、std::bad_typeid在`<typeinfo>`中，std::bad_function_call在`<functional>`中，std::system_error在`<system_error>`中。
+
+stdexcept参考网址：<https://en.cppreference.com/w/cpp/header/stdexcept.html>。
+
+定义异常类如下。
+
+| 异常类 | 功能说明 |
+| --- | --- |
+| std::exception | 所有标准异常类的基类，提供了一个虚函数what()，用于返回异常的描述信息 |
+| std::bad_alloc | 当new操作符无法分配内存时抛出 |
+| std::bad_cast | 当对引用的dynamic_cast转换失败时抛出（指针转换失败返回空指针） |
+| std::bad_typeid | 当对多态类型的空指针解引用执行typeid时抛出 |
+| std::bad_function_call | 当std::function对象无法调用时抛出 |
+| std::invalid_argument | 当传递给函数的参数无效时抛出 |
+| std::out_of_range | 当访问容器或数组时超出范围时抛出 |
+| std::length_error | 当试图创建长度超过最大允许值的对象（如 std::string）时抛出 |
+| std::logic_error | 当逻辑错误发生时抛出 |
+| std::runtime_error | 当运行时错误发生时抛出 |
+| std::overflow_error | 当数值溢出时抛出 |
+| std::underflow_error | 当数值下溢时抛出 |
+| std::system_error | 当系统错误发生时抛出 |
+
+这里举部分例子说明。
+
+```cpp
+#include <iostream>
+#include <vector>
+
+int main(int argc, char* argv[])
+{
+    //std::length_error
+    try
+    {
+        std::vector<int> v(100 + static_cast<size_t>(-1) / sizeof(int)); // 这里会抛出std::length_error异常
+    }
+    catch (const std::length_error& e)
+    {
+        std::cerr << "Caught: " << e.what() << std::endl;
+    }  
 }
 ```
 
@@ -137,7 +247,6 @@ int main(int argc, const char* argv[])
 }
 ```
 
-
 ## noexcept
 
 在C++中，异常传递是指在函数调用链中，异常从抛出点向上传递，直到被捕获并处理的过程。在C++中，noexcept关键字用于指定一个函数是否可能抛出异常。它是C++11引入的一个特性，用于优化代码和提高程序的健壮性；根据noexcept关键字的使用情况，编译器可以对代码进行优化。
@@ -226,46 +335,6 @@ int main(int argc, char* argv[])
 }
 ```
 
-## stdexcept
-
-C++中定义了一系列exception类，这些异常类都继承自std::exception类。用于在程序运行时报告错误或异常情况。其中 std::logic_error、std::runtime_error 及其派生类（invalid_argument、out_of_range、length_error、overflow_error 等）定义在头文件 <stdexcept> 中；std::bad_alloc 在 <new>，std::bad_cast、std::bad_typeid 在 <typeinfo>，std::bad_function_call 在 <functional>，std::system_error 在 <system_error>。
-
-stdexcept参考网址：<https://en.cppreference.com/w/cpp/header/stdexcept.html>。
-
-- std::exception：所有标准异常类的基类，提供了一个虚函数what()，用于返回异常的描述信息
-- std::bad_alloc：当new操作符无法分配内存时抛出。
-- std::bad_cast: 当对引用的dynamic_cast转换失败时抛出（指针转换失败返回空指针）
-- std::bad_typeid: 当对多态类型的空指针解引用执行typeid时抛出
-- std::bad_function_call: 当std::function对象无法调用时抛出
-- std::invalid_argument: 当传递给函数的参数无效时抛出
-- std::out_of_range: 当访问容器或数组时超出范围时抛出
-- std::length_error: 当试图创建长度超过最大允许值的对象（如 std::string）时抛出
-- std::logic_error: 当逻辑错误发生时抛出
-- std::runtime_error: 当运行时错误发生时抛出
-- std::overflow_error: 当数值溢出时抛出
-- std::underflow_error: 当数值下溢时抛出
-- std::system_error: 当系统错误发生时抛出
-
-这里举部分例子说明。
-
-```cpp
-#include <iostream>
-#include <vector>
-
-int main(int argc, char* argv[])
-{
-    //std::length_error
-    try
-    {
-        std::vector<int> v(100 + static_cast<size_t>(-1) / sizeof(int)); // 这里会抛出std::length_error异常
-    }
-    catch (const std::length_error& e)
-    {
-        std::cerr << "Caught: " << e.what() << std::endl;
-    }  
-}
-```
-
 ## user_define_except
 
 用户自定义异常类，需要继承自std::exception类，并重写what()方法。
@@ -298,15 +367,15 @@ int main(int argc, char* argv[])
 
 ## expected
 
-expected是C++23标准库引入的<expected>头文件。它用于表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息，为处理函数可能失败的情况提供了一种更安全、更清晰的方式，替代了传统的错误码或者异常处理机制。
+expected是C++23标准库引入的`<expected>`头文件。它用于表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息，为处理函数可能失败的情况提供了一种更安全、更清晰的方式。
 
 expected参考网址: <https://en.cppreference.com/w/cpp/header/expected.html>
 
 std::expected支持以下类。
 
-- std::expected<T, E>: 表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息。T表示成功返回的值的类型，E表示错误信息的类型。
-- std::unexpected<E>: 表示一个操作可能失败并返回一个错误信息。E表示错误信息的类型。
-- std::bad_expected_access: 表示对std::expected对象的访问失败。
+- `std::expected<T, E>`: 表示一个操作可能成功返回一个值，也可能失败并返回一个错误信息。T表示成功返回的值的类型，E表示错误信息的类型。
+- `std::unexpected<E>`: 表示一个操作可能失败并返回一个错误信息。E表示错误信息的类型。
+- `std::bad_expected_access`: 表示对std::expected对象的访问失败。
 
 std::expected类模板提供了以下成员函数。
 
@@ -365,11 +434,11 @@ int main(int argc, char* argv[])
 
 system_error是C++11引入的头文件<system_error>。它用于处理操作系统和库函数的错误。它提供了一系列错误相关的类，包含std::error_category、std::error_condition、std::errc、std::error_code、std::system_error等。
 
-system_error参考网址：<https://en.cppreference.com/w/cpp/header/system_error.html>
+system_error参考网址 | <https://en.cppreference.com/w/cpp/header/system_error.html>
 
 - error_category类是错误类别的基类，它定义了错误类别的接口。具体来说，它包含以下成员函数。
 - error_condition类型用于存储一个与平台无关的错误条件标识值。与 `std::error_code` 类型一样，它通过一个整数值和一个 `std::error_category` 来唯一标识，但与 `std::error_code` 不同的是，其值不受平台影响。
-- errc: 通过强枚举类型列出了所有标准的“<cerrno>”宏常量。
+- errc: 通过强枚举类型列出了所有标准的`<cerrno>`”`宏常量。
 - error_code: 错误代码类，用于存储一个错误代码，该错误代码与平台相关。
 - system_error: 用于报告具有错误代码的异常情况的异常类。
 

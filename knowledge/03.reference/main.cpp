@@ -379,6 +379,23 @@ namespace REFER_CREF
     }
 }
 
+namespace FUNCTION_REF
+{
+    struct S {
+        void f() &  { std::cout << "lvalue\n"; }
+        void f() && { std::cout << "rvalue\n"; }
+    };
+
+    void test(void)
+    {
+        std::cout << "==================== FUNCTION_REF ====================" << std::endl;
+        S s;
+        s.f();              // 调用 f() &  → lvalue
+        S{}.f();            // 调用 f() && → rvalue
+        std::move(s).f();   // 调用 f() && → rvalue
+    }
+}
+
 int main(void)
 {
     REFER_VALUE::test();
@@ -392,5 +409,7 @@ int main(void)
     REFER_FORWARD::test();
 
     REFER_CREF::test();
+
+    FUNCTION_REF::test();
     return 0;
 }

@@ -25,6 +25,25 @@
 
 namespace EXCEPTION_BASE
 {
+    struct C
+    {
+
+        C(int x) try : member(x) {
+            throw std::runtime_error("error occurred");
+        } catch (std::runtime_error& e) {
+            std::cout << "runtime_error: " << e.what() << std::endl;  
+            // 隐式插入throw，外部需要捕获
+        }
+
+        int member;
+    };
+
+    void func_exp(void) try {
+        throw std::runtime_error("func_exp");
+    } catch (std::exception& e) {
+        std::cout << "exception: " << e.what() << std::endl;  
+    }
+
     int test(void) 
     {
         std::cout << "=========================== EXCEPTION_BASE ===========================" << std::endl;
@@ -55,6 +74,15 @@ namespace EXCEPTION_BASE
         } catch(const std::runtime_error& e) {
             std::cerr << "catch runtime error: " << e.what() << '\n';
         }
+
+        try {
+            C c{1};
+        } catch (const std::runtime_error& e) {
+            std::cout << "caught in main: " << e.what() << std::endl;
+        }
+
+        func_exp();
+
         return 0;
     }
 }

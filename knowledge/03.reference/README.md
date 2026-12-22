@@ -91,6 +91,51 @@ int main(int argc, char *argv[])
 }
 ```
 
+## object_ref
+
+在C++中，成员函数声明末尾可以加&或 &&，限制该函数只能被哪种值类别的对象调用。
+
+```cpp
+struct S {
+    void f() &;    // 只能被左值对象调用
+    void f() &&;   // 只能被右值对象调用
+    void g() const &;  // 常左值限定
+    void h() &;    // 也可与 const/volatile 组合
+};
+```
+
+引用限定符本质上是约束 *this 的值类别：
+
+| 限定符 | *this要求 |
+| --- | --- |
+| 无 | 左值或右值 |
+| & | 左值 |
+| && | 右值 |
+| const& | 常左值 |
+| const&& | 常右值 |
+
+调用时编译器根据对象表达式的值类别做重载决议。
+
+```cpp
+#include <iostream>
+
+struct S {
+    void f() &  { std::cout << "lvalue\n"; }
+    void f() && { std::cout << "rvalue\n"; }
+};
+
+int main(void)
+{
+    std::cout << "==================== FUNCTION_REF ====================" << std::endl;
+    S s;
+    s.f();              // 调用 f() &  → lvalue
+    S{}.f();            // 调用 f() && → rvalue
+    std::move(s).f();   // 调用 f() && → rvalue
+
+    return 0;
+}
+```
+
 ## move_semantics
 
 std::move是C++11引入的一个函数，它将实参转换为右值引用（更准确地说，转换为将亡值 xvalue），从而触发移动语义。std::move返回一个右值引用，其功能等同于如下实现。

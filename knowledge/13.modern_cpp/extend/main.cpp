@@ -27,6 +27,8 @@
 #include <tuple>
 #include <array>
 
+#include "includes.hpp"
+
 using namespace std::chrono_literals;
 
 namespace INIT_CONDITION
@@ -250,6 +252,23 @@ namespace FOR_EXTENSION
     }
 }
 
+namespace INLINE_VARIABLE
+{
+    int test(void) 
+    {
+        std::cout << "=============== INLINE_VARIABLE =============== \n";
+        
+        counter++;
+        std::cout << "inline Counter: " << counter << std::endl;
+
+        global_test();
+
+        std::cout << "inline Counter: " << counter << std::endl;
+        return 0;
+    }
+}
+
+
 int main() 
 {
     // 带初始化的条件语句if, switch
@@ -263,5 +282,8 @@ int main()
 
     // for 循环扩展
     FOR_EXTENSION::test();
+
+    // inline变量
+    INLINE_VARIABLE::test();
     return 0;
 }

@@ -6,6 +6,7 @@
   - [模板类型](#template_type)
   - [模板参数](#parameter_type)
   - [类型别名和别名模板](#alias)
+  - [变量模板](#template_var)
 - [模板用法](#template_usage)
   - [模板类型推导](#deduction)
   - [class和typename说明](#class_typename)
@@ -190,6 +191,56 @@ int main(int argc, char *argv[])
         std::cout << key << " " << value << " ";
     }
     std::cout << std::endl;
+}
+```
+
+### template_var
+
+变量模板是C++14引入的特性，用于定义一族依赖于模板参数的变量或静态数据成员。它填补了 C++ 此前缺乏“参数化常量”直接表示法的空白。
+
+对于变量模板，格式如下所示。
+
+```cpp
+// 变量模板格式
+template<class T>
+constexpr T pi = T(3.1415926535897932385L);
+
+// 变量模板使用
+template<class T>
+T circular_area(T r) {
+    return pi<T> * r * r;  // pi<T> 是变量模板实例化
+}
+```
+
+变量模板支持显式特化和部分特化，与类模板类似，具体示例如下所示。
+
+```cpp
+#include <iostream>
+
+template<typename T>
+constexpr bool is_serializable_v = false;
+
+template<>
+constexpr bool is_serializable_v<int> = true;
+
+template <typename T>
+void func(void)
+{
+    if (is_serializable_v<T>) {
+        std::cout<<"int"<<std::endl;
+    } 
+    else
+    {
+         std::cout<<"not int"<<std::endl;
+    }
+}
+
+int main(void)
+{
+    func<int>();
+
+    func<double>();
+    return 0;
 }
 ```
 
