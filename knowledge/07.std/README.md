@@ -1593,7 +1593,7 @@ iostream全称输入/输出流，是处理标准输入输出的头文件，提�
 | std::internal | 默认小数位数 |
 | std::left | 左对齐 |
 | std::right | 右对齐 |
-| std::hexfloat | 十六进制浮点数 |
+| std::hexfloat | 十六进制浮点数输出 |
 | std::defaultfloat | 默认浮点数格式 |
 
 另外，std::ios::sync_with_stdio(bool sync)可以改变C++和C语言的输入输出同步方式。设置为true可以混用printf和cout，而不会出现缓冲区冲突(不过在实际产品中建议统一接口，不要混用)。

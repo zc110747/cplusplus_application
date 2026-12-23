@@ -25,3 +25,13 @@ void global_test(void)
 
     std::cout << "global inline Counter: " << counter << std::endl;
 }
+
+namespace ALL_SPACE
+{
+    void test(void)
+    {
+        std::cout << "ALL_SPACE::count = " << ALL_SPACE::count << std::endl;
+        ALL_SPACE::count++;
+        std::cout << "ALL_SPACE::count = " << ALL_SPACE::count << std::endl;
+    }
+}

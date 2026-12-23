@@ -63,7 +63,7 @@ namespace BASIC
     }
 }
 
-//嵌套命名空间
+// 嵌套命名空间
 namespace NESTED
 {
     namespace T0::T1
@@ -115,7 +115,15 @@ namespace NESTED
     }
 }
 
-//内联命名空间
+namespace NESTED_EX::A
+{
+    void print(void)
+    {
+        std::cout << "NESTED_EX::A" << std::endl;
+    }
+}
+
+// 内联命名空间
 namespace INLINE
 {
     namespace T
@@ -182,6 +190,9 @@ int main()
 
     NESTED::test();
 
+    NESTED_EX::A::print();
+
     INLINE::test();
+
     return 0;
 }

@@ -50,10 +50,10 @@ C++是支持多范式不同实践的语言，往往很多应用也仅仅是C++�
 cpp基础说明包含兼容C的语法，以及宏定义等。兼容C的语法包含关键字, 函数，循环，数组和指针等, 这部分建议阅读《C Primer Plus》。
 
 - 关键字包含如下
-  - 基本数据类型，如int, char, float, double, bool, void, long, short, unsigned, signed
-  - 控制语句，如if, else, while, do...while, for, switch/case, default, break, continue, goto, return
-  - 存储类，如auto(C++修改了新的含义), extern, static, register, const, volatile, mutable, thread_local
-  - 复合类型，如struct, union, enum
+  - 基本数据类型，如 int, char, float, double, bool, void, long, short, unsigned, signed
+  - 控制语句，如 if, else, while, do...while, for, switch/case, default, break, continue, goto, return
+  - 存储类，如 auto(C++修改了新的含义), extern, static, register, const, volatile, mutable, thread_local
+  - 复合类型，如 struct, union, enum
   - 其它关键字，如 sizeof、typeid、alignof、static_assert 等
 - 函数
   - 函数声明，函数定义，函数调用
@@ -88,7 +88,7 @@ __VA_ARGS__       // 预处理器参数，表示函数输入的变长参数
 
 - limits: C++标准库中的头文件，包含了关于整数类型的限制和范围的常量。
 - stdfloat: C++23引入的头文件，提供了定宽浮点类型（std::float32_t、std::float64_t 等）；
-  浮点数的限制和范围常量由 <limits> 提供，两者职责不同。
+  浮点数的限制和范围常量由 `<limits>` 提供，两者职责不同。
 - numbers: C++20引入的数学常量头文件，提供 std::numbers::pi 等常用常量。
 - version: C++20引入的头文件，定义各库特性的功能测试宏（如 __cpp_lib_any）。
 
@@ -232,7 +232,7 @@ C++标准库是C++编程语言的一部分，它提供了一组通用的类和�
   - std::make_any：是C++17引入的一个函数模板，用于创建any对象。
   - std::any_cast：是C++17引入的一个函数模板，用于将any对象转换为指定类型的对象。
 - bit: C++20引入的位操作头文件，提供 std::bit_cast、std::popcount、std::has_single_bit、std::endian 等。
-  - bitset：位集合类（定义在 <bitset>，示例与 <bit> 一起放在 07.std/bit），用于存储和操作二进制位。
+  - bitset：位集合类（定义在`<bitset>`，示例与`<bit>`一起放在 07.std/bit），用于存储和操作二进制位。
   - bit_cast：是C++20引入的一个函数模板，用于在不同类型的对象之间进行位级转换。
 - charconv：C++17引入的数值/字符串转换类，用于数值与字符串之间的相互转换。
 - complex: 提供了复数相关的运算功能。
@@ -435,7 +435,7 @@ C++标准库提供了三种主要的智能指针：unique_ptr、shared_ptr和wea
   - hazard_pointer: C++26引入的 hazard pointer 机制，用于解决并发编程中的内存管理问题。
   - rcu: C++26引入的 RCU(Read-Copy-Update) 机制，用于在并发编程中实现无锁的数据结构。
   - text_encoding: C++26引入的文本编码库，用于处理不同编码的文本。
-  - debugger: C++26引入的调试支持（<debugging>），提供 std::breakpoint、std::is_debugger_present 等工具。
+  - debugger: C++26引入的调试支持（`<debugging>`），提供 std::breakpoint、std::is_debugger_present 等工具。
   - hive: C++26引入的蜂巢容器（std::hive），支持稳定地址与高效插入删除。
   - linalg: C++26引入的线性代数库，用于进行矩阵和向量的计算。
   - simd: C++26引入的 SIMD(Single Instruction, Multiple Data) 库，用于进行并行计算。
@@ -471,7 +471,7 @@ C++标准库提供了三种主要的智能指针：unique_ptr、shared_ptr和wea
   - -fconcepts-diagnostics-depth=2：开启C++20概念诊断深度2，用于显示更详细的概念错误信息。
   - -l[lib]：链接指定的库文件。例如，-lm 链接数学库、-lpthread 链接线程库。
 
-## 其它目录
+## others
 
 除 `knowledge/` 按知识点组织的示例外，仓库还包含三块独立内容，各目录均有独立说明文档：
 

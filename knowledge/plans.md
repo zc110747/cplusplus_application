@@ -205,10 +205,10 @@
 | C++11 | 成员函数引用限定符 `void f() &` / `&&` | 无示例、无说明 | ✅ |
 | C++11 | 函数 try 块（构造函数/析构函数初始化列表后的 `catch`） | 无示例、无说明 | ✅ |
 | C++14 | 变量模板 | `05.template/main.cpp` 有一行示例，`05.template/README.md` 无对应章节 | ✅ |
-| C++17 | 命名空间作用域的 `inline` 变量 | 只有类内 `inline static`，无命名空间级示例 |
+| C++17 | 命名空间作用域的 `inline` 变量 | 只有类内 `inline static`，无命名空间级示例 | ✅ |
 | C++17 | 强制复制消除（guaranteed copy elision） | 未提及、无示例 |
-| C++17 | 嵌套命名空间定义 `namespace A::B` | 仅 `02.namespace/README.md` 代码块有，`main.cpp` 无定义示例 |
-| C++17 | 十六进制浮点字面量 `0x1.8p3` | 仅文档 1 处提及，无示例 |
+| C++17 | 嵌套命名空间定义 `namespace A::B` | 仅 `02.namespace/README.md` 代码块有，`main.cpp` 无定义示例 | ✅ |
+| C++17 | 十六进制浮点字面量 `0x1.8p3` | 仅文档 1 处提及，无示例 | ✅ |
 | C++20 | `explicit(bool)` | 仅 `learning_notes/Chapter-42/template_optimize.cpp`，`knowledge/` 无 |
 | C++20 | `using enum` | 仅 `04.class/README.md` 代码块，`04.class/main.cpp` 未收录 |
 | C++20 | 模板 lambda `[&]<typename T>(T&&)` | 仅 `13.modern_cpp/README.md` 片段，`lambda/main.cpp` 只有 `[](auto)` |

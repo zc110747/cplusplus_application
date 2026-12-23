@@ -33,10 +33,18 @@ namespace NATIVE_LITERAL
         It can contain "quotes" and \backslashes without escaping.)";
         std::cout << str << std::endl;
 
-        //C++可使用R"cpp(字符串)cpp支持原生字符串字面量
-        //外部添加cpp可以支持内部嵌套
-        //另外支持u8-char8_t, u-char16_t, U-char32_t, L-wchar-t
-        //格式用于表示字面量存储格式
+        // 十六进制浮点字面量
+        double double_array[] = {1.5, 35.35, 600.25};
+        for(const auto &value:double_array)
+        {
+            std::cout<<std::hexfloat<<value<<"="<<std::defaultfloat<<value<<" | ";
+        }
+        std::cout<<std::endl;
+
+        // C++可使用R"cpp(字符串)cpp支持原生字符串字面量
+        // 外部添加cpp可以支持内部嵌套
+        // 另外支持u8-char8_t, u-char16_t, U-char32_t, L-wchar-t
+        // 格式用于表示字面量存储格式
         char hello_HTML[] = R"cpp(<!DOCTYPE HTML
             <html lang="en">
             <head>

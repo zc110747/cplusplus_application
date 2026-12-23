@@ -1000,31 +1000,57 @@ int main(int argc, char const *argv[])
 
 inline 变量在多个翻译单元中访问的是同一个变量（同一个对象、同一个地址）。
 
+在C++17中，inline变量不仅适用于全局变量，也适用于命名空间内的变量。其功能允许在头文件中定义变量，而不会在多个翻译单元（TU）间触发链接期多重定义错误。
+
 具体示例如下所示。
 
 ```cpp
 // header.h
 inline int counter = 0;
+void test(void);
 
-// a.cpp
-#include "header.h"
-int* addrA() { return &counter; }
-void incA()   { ++counter; }
+namespace ALL
+{
+    inline int all_counter = 0;
+    void test(void);
+}
 
-// b.cpp
+// test.cpp
 #include "header.h"
-int* addrB() { return &counter; }
-void incB()   { ++counter; }
+#include <iostream>
+
+void test(void)
+{
+    std::cout<<"test count: "<< counter << std::endl;
+    counter++;
+    std::cout<<"test count: "<< counter << std::endl;
+}
+
+namespace ALL
+{
+    void test(void)
+    {
+        std::cout<<"test all_count: "<< all_counter << std::endl;
+        all_counter++;
+        std::cout<<"test all_count: "<< all_counter << std::endl;
+    }
+}
 
 // main.cpp
 #include "header.h"
 #include <iostream>
-int main() {
-    incA();
-    incB();
-    std::cout << counter << '\n';        // 2
-    std::cout << (addrA() == addrB()) << '\n'; // 1 (true)，同一地址
 
+int main() 
+{
+    counter = 1;
+    std::cout << "main count:"  << counter << std::endl;
+    test();
+    std::cout << "main count:"  << counter << std::endl;
+
+    ALL::all_counter = 1;
+    std::cout << "main all_count:"  << ALL::all_counter << std::endl;
+    ALL::test();
+    std::cout << "main all_count:"  << ALL::all_counter << std::endl;   
     return 0;
 }
 ```
@@ -1235,6 +1261,21 @@ int main(int argc, char const *argv[])
 ```
 
 ## literal
+
+C++ 中的字面量分为两类：系统内置字面量（语言原生支持）和用户自定义字面量.
+
+其中标准的系统字面量如下所示。
+
+| 类别 | 示例 | 说明 |
+| --- | --- | --- |
+| 整数字面量 | `42`、`0x2A`、`0377` | 支持十进制、十六进制、八进制、二进制（C++14） |
+| 浮点字面量 | `3.14`、`1e10`、`2.5f` | 可带 `f`/`l` 后缀指定 `float`/`long double` |
+| 字符字面量 | `'a'`、`L'中'`、`u8'a'` | 支持窄字符、宽字符、UTF-8/16/32 |
+| 字符串字面量 | `"hello"`、`R"(raw)"` | 支持原始字符串，避免转义 |
+| 布尔字面量 | `true`、`false` | 关键字，非 `1`/`0` |
+| 指针字面量 | `nullptr` | C++11 引入的空指针常量 |
+
+整数字面量可通过后缀指定类型，如 30u（unsigned int）、30l（long）、30ul（unsigned long）。浮点字面量同理，f 后缀表示 float，l 表示 long double
 
 ### law_string
 

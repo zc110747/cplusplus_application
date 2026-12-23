@@ -264,6 +264,13 @@ namespace INLINE_VARIABLE
         global_test();
 
         std::cout << "inline Counter: " << counter << std::endl;
+
+        ALL_SPACE::count = 1;
+    
+        std::cout << "main count = " << ALL_SPACE::count << std::endl;
+        ALL_SPACE::test();
+        std::cout << "main count = " << ALL_SPACE::count << std::endl;
+
         return 0;
     }
 }

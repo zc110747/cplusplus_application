@@ -19,3 +19,10 @@
 inline int counter = 0;
 
 void global_test(void);
+
+namespace ALL_SPACE
+{
+    inline int count = 0;
+
+    void test(void);
+}
